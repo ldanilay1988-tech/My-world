@@ -167,20 +167,27 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .acc-body .row:first-child{margin-top:0}
 .acc-sub{margin-top:12px}
 
-/* Вариант 4: Мягкое зерно / Плёнка */
-body.bg-grain{--g1:rgba(160,185,225,.42);--g2:rgba(225,175,205,.38);--g3:rgba(180,215,195,.36);--dot:rgba(30,36,52,.22)}
-@media(prefers-color-scheme:dark){body.bg-grain:not([data-light]){--g1:rgba(42,78,130,.46);--g2:rgba(115,52,96,.4);--g3:rgba(38,96,86,.38);--dot:rgba(235,240,255,.16)}}
-html[data-theme="dark"] body.bg-grain{--g1:rgba(42,78,130,.46);--g2:rgba(115,52,96,.4);--g3:rgba(38,96,86,.38);--dot:rgba(235,240,255,.16)}
-body.bg-grain::before{background:radial-gradient(circle at 20% 25%,var(--g1) 0 18%,transparent 36%),radial-gradient(circle at 80% 40%,var(--g2) 0 20%,transparent 38%),radial-gradient(circle at 42% 78%,var(--g3) 0 20%,transparent 38%);animation:drift 20s ease-in-out infinite alternate}
-body.bg-grain::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:radial-gradient(var(--dot) .9px,transparent .9px),radial-gradient(var(--dot) .65px,transparent .65px);background-size:5px 5px,8px 8px;background-position:0 0,2.5px 3.5px}
+/* Путешествие 1: Горизонт и трасса (дорога к закату/рассвету) */
+body.bg-horizon{--h-sky:#c8dcf2;--h-mid:#e9c7a8;--h-low:#cfa37e;--h-road:rgba(56,64,84,.22);--h-dash:rgba(255,248,235,.55)}
+@media(prefers-color-scheme:dark){body.bg-horizon{--h-sky:#0c1528;--h-mid:#272442;--h-low:#4a2b36;--h-road:rgba(12,15,26,.48);--h-dash:rgba(255,214,150,.28)}}
+html[data-theme="dark"] body.bg-horizon{--h-sky:#0c1528;--h-mid:#272442;--h-low:#4a2b36;--h-road:rgba(12,15,26,.48);--h-dash:rgba(255,214,150,.28)}
+html[data-theme="light"] body.bg-horizon{--h-sky:#c8dcf2;--h-mid:#e9c7a8;--h-low:#cfa37e;--h-road:rgba(56,64,84,.22);--h-dash:rgba(255,248,235,.55)}
+body.bg-horizon::before{background:linear-gradient(180deg,var(--h-sky) 0%,var(--h-mid) 56%,var(--h-low) 100%);animation:none}
+body.bg-horizon::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(ellipse 140% 34% at 50% 62%,rgba(255,240,215,.32),transparent 72%),
+  linear-gradient(to top,var(--h-road) 0%,var(--h-road) 26%,transparent 26.4%),
+  repeating-linear-gradient(to right,var(--h-dash) 0 24px,transparent 24px 52px)}
 
-/* Вариант 10: Стеклянная призма */
-body.bg-prism{--p1:rgba(95,175,255,.45);--p2:rgba(245,145,205,.42);--p3:rgba(120,230,210,.4);--line:rgba(255,255,255,.45)}
-@media(prefers-color-scheme:dark){body.bg-prism{--p1:rgba(55,115,235,.48);--p2:rgba(175,75,220,.42);--p3:rgba(35,185,175,.38);--line:rgba(255,255,255,.18)}}
-html[data-theme="dark"] body.bg-prism{--p1:rgba(55,115,235,.48);--p2:rgba(175,75,220,.42);--p3:rgba(35,185,175,.38);--line:rgba(255,255,255,.18)}
-body.bg-prism::before{background:conic-gradient(from 125deg at 32% 28%,var(--p1),var(--p2),var(--p3),var(--p1)),radial-gradient(circle at 76% 72%,var(--p2) 0 22%,transparent 42%);animation:prismShift 18s ease-in-out infinite alternate}
-body.bg-prism::after{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.03) 48%,rgba(255,255,255,.22) 100%),repeating-linear-gradient(60deg,var(--line) 0 2px,transparent 2px 34px),repeating-linear-gradient(-60deg,var(--line) 0 2px,transparent 2px 40px)}
-@keyframes prismShift{to{transform:translate(-4%,3%) scale(1.05)}}
+/* Путешествие 2: Карта и меридианы (путевой лист / атлас) */
+body.bg-atlas{--m-paper:#e8e2d5;--m-tint:rgba(130,158,185,.22);--m-line:rgba(68,78,96,.18);--m-accent:rgba(182,88,52,.22)}
+@media(prefers-color-scheme:dark){body.bg-atlas{--m-paper:#0b111c;--m-tint:rgba(36,78,112,.32);--m-line:rgba(170,195,225,.12);--m-accent:rgba(220,125,82,.18)}}
+html[data-theme="dark"] body.bg-atlas{--m-paper:#0b111c;--m-tint:rgba(36,78,112,.32);--m-line:rgba(170,195,225,.12);--m-accent:rgba(220,125,82,.18)}
+html[data-theme="light"] body.bg-atlas{--m-paper:#e8e2d5;--m-tint:rgba(130,158,185,.22);--m-line:rgba(68,78,96,.18);--m-accent:rgba(182,88,52,.22)}
+body.bg-atlas::before{background:radial-gradient(ellipse 85% 55% at 22% 32%,var(--m-tint),transparent 70%),radial-gradient(ellipse 90% 60% at 78% 72%,var(--m-accent),transparent 72%),linear-gradient(180deg,var(--m-paper),var(--m-paper));animation:none}
+body.bg-atlas::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  repeating-linear-gradient(0deg,var(--m-line) 0 1px,transparent 1px 64px),
+  repeating-linear-gradient(90deg,var(--m-line) 0 1px,transparent 1px 64px),
+  radial-gradient(circle at 68% 36%,transparent 0 110px,var(--m-line) 110px 111.5px,transparent 111.5px 175px,var(--m-line) 175px 176.5px,transparent 176.5px)}
 
 </style>
 </head>
@@ -190,7 +197,7 @@ body.bg-prism::after{content:"";position:fixed;inset:-12%;z-index:-1;pointer-eve
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.11';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.12';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -291,10 +298,10 @@ function apply(){
   if(prefs.bg&&prefs.bg!=='none'&&prefs.scheme!=='off')prefs.scheme='off';
   if(prefs.scheme&&prefs.scheme!=='off'&&prefs.bg&&prefs.bg!=='none')prefs.bg='none';
   r.dataset.scheme=prefs.scheme;
-  document.body.classList.remove('bg-grain','bg-prism');
+  document.body.classList.remove('bg-horizon','bg-atlas','bg-grain','bg-prism');
   if(prefs.scheme==='off'){
-    if(prefs.bg==='grain')document.body.classList.add('bg-grain');
-    else if(prefs.bg==='prism')document.body.classList.add('bg-prism');
+    if(prefs.bg==='horizon')document.body.classList.add('bg-horizon');
+    else if(prefs.bg==='atlas')document.body.classList.add('bg-atlas');
   }
   paintTop();
   fit();
@@ -424,7 +431,7 @@ function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
   const themeOpts=[['auto','Авто'],['light','Светлая'],['dark','Тёмная']];
   const schemeOpts=[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']];
-  const bgOpts=[['none','Без фона'],['grain','Мягкое зерно'],['prism','Стеклянная призма']];
+  const bgOpts=[['none','Без фона'],['horizon','Горизонт и трасса'],['atlas','Карта и меридианы']];
   const fontOpts=[['s','Мелкий'],['m','Обычный'],['l','Крупный']];
   const limitOpts=[50,60,70,80,90,100].map(v=>[v,v+'%']);
   const layoutOpts=[['grid','Квадраты'],['list','Список']];
