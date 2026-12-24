@@ -149,6 +149,13 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .route-new{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .route-new input{flex:1;min-width:180px;margin-top:0}
 .place textarea.note-field{min-height:0;height:40px;resize:none;overflow:hidden;line-height:1.35}
+.acc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0;text-align:left;cursor:pointer;color:inherit}
+.acc-head:active{transform:none}
+.acc-head b{flex:1;min-width:0}
+.acc-val{font-size:13px;color:var(--mute);white-space:nowrap;flex:none}
+.acc-chev{font-size:18px;line-height:1;color:var(--mute);transition:transform .2s;flex:none;display:inline-block}
+.acc-open .acc-chev{transform:rotate(90deg)}
+.acc-body{margin-top:10px}
 .app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
 </style>
@@ -159,7 +166,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.0';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.1';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -281,12 +288,25 @@ function fit(){
   fitNames();
 }
 addEventListener('resize',fit);
+const openAcc={};
+function accSection(id,title,valText,body){
+  const isOpen=!!openAcc[id];
+  const head=h('button',{type:'button',className:'acc-head',onclick:()=>{openAcc[id]=!openAcc[id];render()}},
+    h('b',{textContent:title}),
+    valText?h('span',{className:'acc-val',textContent:valText}):null,
+    h('span',{className:'acc-chev',textContent:'›'}));
+  head.setAttribute('aria-expanded',isOpen);
+  const sec=h('section',{className:'place glass'+(isOpen?' acc-open':'')},head);
+  if(isOpen)sec.append(h('div',{className:'acc-body'},body));
+  return sec;
+}
 function choose(key,title,options){
-  return h('section',{className:'place glass'},h('b',{textContent:title}),
-    h('div',{className:'row'},...options.map(([v,text])=>{
-      const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
-      b.setAttribute('aria-pressed',prefs[key]===v);return b;
-    })));
+  const cur=(options.find(([v])=>v===prefs[key])||[])[1]||'';
+  const row=h('div',{className:'row'},...options.map(([v,text])=>{
+    const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
+    b.setAttribute('aria-pressed',prefs[key]===v);return b;
+  }));
+  return accSection(key,title,cur,row);
 }
 function togglePref(key,title,desc){
   const input=h('input',{type:'checkbox',checked:!!prefs[key],onchange:()=>{
@@ -359,9 +379,9 @@ function settings(){
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
     prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
     togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
-    h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
+    accSection('backup','Резервная копия','',h('div',{},file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
-      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})),
+      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'}))),
     h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
 }
 function gear(){
