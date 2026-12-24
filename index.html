@@ -101,9 +101,6 @@ body::before{content:"";position:fixed;left:-30%;right:-30%;top:calc(-30% - env(
 @keyframes drift{to{transform:translate(6%,-4%) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 .glass,.card.glass.done,button,a.btn{background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05);box-shadow:inset 1.5px 2px 1px -1px var(--hi),inset -1.5px -2px 1px -1px var(--lo),inset 0 0 22px var(--glow),0 14px 34px rgba(20,30,80,.2)}
-.acc-section.glass{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
-.acc-section.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05)}
-.acc-section>*{position:relative;z-index:1}
 .blue{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),var(--accent,#0066e0);border-color:rgba(255,255,255,.55)}
 @supports(background:color-mix(in srgb,red 50%,transparent)){.blue{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),color-mix(in srgb,var(--accent,#0066e0) 82%,transparent)}}
 button:active{transform:scale(.97)}
@@ -154,41 +151,6 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .place textarea.note-field{min-height:0;height:40px;resize:none;overflow:hidden;line-height:1.35}
 .app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
-
-/* Сворачиваемые пункты настроек */
-.acc-section{padding:0;overflow:hidden}
-.acc-head{width:100%;border:0;border-radius:26px;background:transparent!important;box-shadow:none!important;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
-.acc-head:active{transform:none}
-.acc-title{font-weight:700;font-size:16px}
-.acc-right{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;flex-shrink:0}
-.acc-arrow{transition:transform .2s;display:inline-block}
-.acc-open .acc-arrow{transform:rotate(180deg)}
-.acc-body{padding:0 16px 16px}
-.acc-body .row:first-child{margin-top:0}
-.acc-sub{margin-top:12px}
-
-/* Путешествие 1: Горизонт и трасса (дорога к закату/рассвету) */
-body.bg-horizon{--h-sky:#c8dcf2;--h-mid:#e9c7a8;--h-low:#cfa37e;--h-road:rgba(56,64,84,.22);--h-dash:rgba(255,248,235,.55)}
-@media(prefers-color-scheme:dark){body.bg-horizon{--h-sky:#0c1528;--h-mid:#272442;--h-low:#4a2b36;--h-road:rgba(12,15,26,.48);--h-dash:rgba(255,214,150,.28)}}
-html[data-theme="dark"] body.bg-horizon{--h-sky:#0c1528;--h-mid:#272442;--h-low:#4a2b36;--h-road:rgba(12,15,26,.48);--h-dash:rgba(255,214,150,.28)}
-html[data-theme="light"] body.bg-horizon{--h-sky:#c8dcf2;--h-mid:#e9c7a8;--h-low:#cfa37e;--h-road:rgba(56,64,84,.22);--h-dash:rgba(255,248,235,.55)}
-body.bg-horizon::before{background:linear-gradient(180deg,var(--h-sky) 0%,var(--h-mid) 56%,var(--h-low) 100%);animation:none}
-body.bg-horizon::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(ellipse 140% 34% at 50% 62%,rgba(255,240,215,.32),transparent 72%),
-  linear-gradient(to top,var(--h-road) 0%,var(--h-road) 26%,transparent 26.4%),
-  repeating-linear-gradient(to right,var(--h-dash) 0 24px,transparent 24px 52px)}
-
-/* Путешествие 2: Карта и меридианы (путевой лист / атлас) */
-body.bg-atlas{--m-paper:#e8e2d5;--m-tint:rgba(130,158,185,.22);--m-line:rgba(68,78,96,.18);--m-accent:rgba(182,88,52,.22)}
-@media(prefers-color-scheme:dark){body.bg-atlas{--m-paper:#0b111c;--m-tint:rgba(36,78,112,.32);--m-line:rgba(170,195,225,.12);--m-accent:rgba(220,125,82,.18)}}
-html[data-theme="dark"] body.bg-atlas{--m-paper:#0b111c;--m-tint:rgba(36,78,112,.32);--m-line:rgba(170,195,225,.12);--m-accent:rgba(220,125,82,.18)}
-html[data-theme="light"] body.bg-atlas{--m-paper:#e8e2d5;--m-tint:rgba(130,158,185,.22);--m-line:rgba(68,78,96,.18);--m-accent:rgba(182,88,52,.22)}
-body.bg-atlas::before{background:radial-gradient(ellipse 85% 55% at 22% 32%,var(--m-tint),transparent 70%),radial-gradient(ellipse 90% 60% at 78% 72%,var(--m-accent),transparent 72%),linear-gradient(180deg,var(--m-paper),var(--m-paper));animation:none}
-body.bg-atlas::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  repeating-linear-gradient(0deg,var(--m-line) 0 1px,transparent 1px 64px),
-  repeating-linear-gradient(90deg,var(--m-line) 0 1px,transparent 1px 64px),
-  radial-gradient(circle at 68% 36%,transparent 0 110px,var(--m-line) 110px 111.5px,transparent 111.5px 175px,var(--m-line) 175px 176.5px,transparent 176.5px)}
-
 </style>
 </head>
 <body>
@@ -197,7 +159,7 @@ body.bg-atlas::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.12';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.0.9';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -288,21 +250,14 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,bg:'none'},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
   const forced={midnight:'dark',coal:'dark',emerald:'dark',sand:'light',ice:'light'}[prefs.scheme];
   const t=forced||(prefs.theme==='auto'?baseTheme:prefs.theme),r=document.documentElement;
   if(t)r.dataset.theme=t;else delete r.dataset.theme;
-  if(prefs.bg&&prefs.bg!=='none'&&prefs.scheme!=='off')prefs.scheme='off';
-  if(prefs.scheme&&prefs.scheme!=='off'&&prefs.bg&&prefs.bg!=='none')prefs.bg='none';
   r.dataset.scheme=prefs.scheme;
-  document.body.classList.remove('bg-horizon','bg-atlas','bg-grain','bg-prism');
-  if(prefs.scheme==='off'){
-    if(prefs.bg==='horizon')document.body.classList.add('bg-horizon');
-    else if(prefs.bg==='atlas')document.body.classList.add('bg-atlas');
-  }
   paintTop();
   fit();
 }
@@ -394,92 +349,20 @@ async function restore(){
   }
   tell(lost?'Поездки и настройки восстановлены, но не загрузилось фото: '+lost+'.':'Поездки и настройки восстановлены.');
 }
-const openSections=new Set();
-function sectionAcc(id,title,summary,bodyEl,forceOpen=false){
-  const isOpen=forceOpen||openSections.has(id);
-  const arrow=h('span',{className:'acc-arrow',textContent:'⌄','aria-hidden':'true'});
-  const head=h('button',{
-    type:'button',
-    className:'acc-head',
-    onclick:()=>{
-      if(openSections.has(id))openSections.delete(id);
-      else openSections.add(id);
-      render();
-    }
-  },
-    h('span',{className:'acc-title',textContent:title}),
-    h('span',{className:'acc-right'},summary&&h('span',{textContent:summary}),arrow)
-  );
-  head.setAttribute('aria-expanded',String(isOpen));
-  const kids=[head];
-  if(isOpen)kids.push(h('div',{className:'acc-body'},bodyEl));
-  return h('section',{className:'place glass acc-section'+(isOpen?' acc-open':'')},...kids);
-}
-function chooseBody(key,options){
-  return h('div',{className:'row'},...options.map(([v,text])=>{
-    const b=btn(text,()=>{
-      prefs[key]=v;
-      if(key==='bg'&&v!=='none')prefs.scheme='off';
-      if(key==='scheme'&&v!=='off')prefs.bg='none';
-      try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
-      apply();render();
-    },prefs[key]===v?'blue':'');
-    b.setAttribute('aria-pressed',prefs[key]===v);return b;
-  }));
-}
 function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
-  const themeOpts=[['auto','Авто'],['light','Светлая'],['dark','Тёмная']];
-  const schemeOpts=[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']];
-  const bgOpts=[['none','Без фона'],['horizon','Горизонт и трасса'],['atlas','Карта и меридианы']];
-  const fontOpts=[['s','Мелкий'],['m','Обычный'],['l','Крупный']];
-  const limitOpts=[50,60,70,80,90,100].map(v=>[v,v+'%']);
-  const layoutOpts=[['grid','Квадраты'],['list','Список']];
-  const sizeOpts=[['s','Маленький'],['m','Средний'],['l','Большой']];
-  const labelOf=(opts,val,fallback)=>(opts.find(o=>o[0]===val)||[,fallback])[1];
-
-  const layoutBody=h('div',{},
-    chooseBody('layout',layoutOpts),
-    prefs.layout==='grid'&&h('div',{className:'acc-sub'},
-      h('div',{className:'mute',textContent:'Размер квадратов'}),
-      chooseBody('size',sizeOpts)
-    )
-  );
-
-  const swipeInput=h('input',{type:'checkbox',checked:!!prefs.swipeBack,onchange:()=>{
-    prefs.swipeBack=swipeInput.checked;
-    try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
-    render();
-  }});
-  swipeInput.setAttribute('aria-label','Свайп справа для возврата');
-  const swipeBody=h('div',{className:'toggle-row'},
-    h('span',{},h('span',{className:'mute',textContent:'Проведите от правого края влево, чтобы вернуться на главный экран'})),
-    h('label',{className:'switch'},swipeInput,h('span',{className:'slider'}))
-  );
-
-  const backupBody=h('div',{},
-    file,
-    h('div',{className:'row'},
-      downloads&&btn('Сохранить копию',backup,'blue'),
-      btn('Восстановить из файла',()=>file.click()),
-      pending&&btn('Да, восстановить',restore,'blue')
-    ),
-    h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})
-  );
-
-  return [
-    btn('‹ Назад',()=>{note='';pending=null;open(null)}),
-    h('h1',{textContent:'Настройки'}),
-    sectionAcc('theme','Тема',labelOf(themeOpts,prefs.theme,'Авто'),chooseBody('theme',themeOpts)),
-    sectionAcc('scheme','Цветовая схема',labelOf(schemeOpts,prefs.scheme,'Небо'),chooseBody('scheme',schemeOpts)),
-    sectionAcc('bg','Фон',labelOf(bgOpts,prefs.bg,'Без фона'),chooseBody('bg',bgOpts)),
-    sectionAcc('font','Размер шрифта',labelOf(fontOpts,prefs.font,'Обычный'),chooseBody('font',fontOpts)),
-    sectionAcc('limit','Порог зелёной плитки',prefs.limit+'%',chooseBody('limit',limitOpts)),
-    sectionAcc('layout','Плитки на главном экране',labelOf(layoutOpts,prefs.layout,'Квадраты')+(prefs.layout==='grid'?' · '+labelOf(sizeOpts,prefs.size,'Средний'):''),layoutBody),
-    sectionAcc('swipeBack','Свайп справа для возврата',prefs.swipeBack?'Вкл':'Выкл',swipeBody),
-    sectionAcc('backup','Резервная копия',pending?'Готово к восстановлению':(note?'Обновлено':''),backupBody,!!(pending||note)),
-    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})
-  ];
+  return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
+    choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
+    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']]),
+    choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
+    choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
+    choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
+    prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
+    togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
+    h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
+      h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
+      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})),
+    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
 }
 function gear(){
   const b=btn('',()=>open('settings'),'gear');
