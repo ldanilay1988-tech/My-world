@@ -158,6 +158,12 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .acc-body{margin-top:10px}
 .app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
+
+.ptr-indicator{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-120%);z-index:9999;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:transform .18s ease,opacity .18s ease;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
+.ptr-indicator.show{opacity:1}
+.ptr-indicator.ready{color:var(--accent,#0066e0)}
+.update-row{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.update-row .app-version{margin-top:0}
 </style>
 </head>
 <body>
@@ -166,7 +172,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.3';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.4';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -261,7 +267,7 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,pullToRefresh:true},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
@@ -395,10 +401,13 @@ function settings(){
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
     prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
     togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
+    togglePref('pullToRefresh','Свайп вниз для обновления','Потяните экран вниз в самом верху страницы (удобно для iPhone)'),
     accSection('backup','Резервная копия','',h('div',{},file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
       h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'}))),
-    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
+    h('div',{className:'update-row'},
+      h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION}),
+      btn('Обновить',()=>forceRefresh()))];
 }
 function gear(){
   const b=btn('',()=>open('settings'),'gear');
@@ -733,6 +742,68 @@ async function init(){
     const dx=t.clientX-sx,dy=t.clientY-sy;
     if(dx>65&&Math.abs(dy)<Math.abs(dx)*0.75){note='';pending=null;open(null)}
   },{passive:true});
+})();
+
+async function forceRefresh(){
+  say('Проверяю обновление…');
+  try{
+    if('serviceWorker' in navigator){
+      const regs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.update().catch(()=>{})));
+    }
+    if('caches' in window){
+      const keys=await caches.keys();
+      await Promise.all(keys.map(k=>caches.delete(k)));
+    }
+  }catch(e){}
+  location.reload();
+}
+/* собственный свайп вниз для обновления (для iOS, где нет встроенного) */
+(function(){
+  const ind=h('div',{className:'ptr-indicator',textContent:'↓ Потяните для обновления'});
+  document.body.append(ind);
+  let sy=0,sx=0,pull=0,active=false,busy=false;
+  const THRESHOLD=82;
+  addEventListener('touchstart',e=>{
+    if(busy||!prefs.pullToRefresh||e.touches.length!==1)return;
+    if((window.scrollY||document.documentElement.scrollTop||0)>2)return;
+    if(e.target.closest('input,textarea,select'))return;
+    sy=e.touches[0].clientY;sx=e.touches[0].clientX;pull=0;active=true;
+  },{passive:true});
+  addEventListener('touchmove',e=>{
+    if(!active||busy||!prefs.pullToRefresh)return;
+    const t=e.touches[0];
+    const dy=t.clientY-sy,dx=t.clientX-sx;
+    if(dy<=0||Math.abs(dx)>Math.abs(dy)*0.9){pull=0;ind.classList.remove('show','ready');ind.style.transform='translate(-50%,-120%)';return}
+    if((window.scrollY||document.documentElement.scrollTop||0)>2){active=false;pull=0;ind.classList.remove('show','ready');ind.style.transform='translate(-50%,-120%)';return}
+    pull=Math.min(dy*0.55,110);
+    if(pull>14){
+      ind.classList.add('show');
+      const offset=Math.min(pull-50,24);
+      ind.style.transform=`translate(-50%,${offset}px)`;
+      if(pull>=THRESHOLD){ind.classList.add('ready');ind.textContent='↑ Отпустите для обновления'}
+      else{ind.classList.remove('ready');ind.textContent='↓ Потяните для обновления'}
+    }
+  },{passive:true});
+  const reset=()=>{
+    active=false;pull=0;
+    ind.classList.remove('show','ready');
+    ind.style.transform='translate(-50%,-120%)';
+    ind.textContent='↓ Потяните для обновления';
+  };
+  addEventListener('touchend',()=>{
+    if(!active||busy)return;
+    if(pull>=THRESHOLD){
+      busy=true;
+      ind.classList.add('show','ready');
+      ind.style.transform='translate(-50%,16px)';
+      ind.textContent='⟳ Обновляю…';
+      forceRefresh();
+      return;
+    }
+    reset();
+  },{passive:true});
+  addEventListener('touchcancel',reset,{passive:true});
 })();
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
