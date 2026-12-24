@@ -140,6 +140,8 @@ html.ios-app{min-height:calc(100% + env(safe-area-inset-top,0px))}
 .slider::before{content:"";position:absolute;height:24px;width:24px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .switch input:checked+.slider{background:var(--accent,#0066e0)}
 .switch input:checked+.slider::before{transform:translateX(22px)}
+.place textarea.note-field{min-height:0;height:40px;resize:none;overflow:hidden;line-height:1.35}
+.app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
 </style>
 </head>
@@ -149,7 +151,7 @@ html.ios-app{min-height:calc(100% + env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.5';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -343,7 +345,8 @@ function settings(){
     togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
     h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
-      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки и фото.'}))];
+      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки и фото.'})),
+    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
 }
 function gear(){
   const b=btn('',()=>open('settings'),'gear');
@@ -377,21 +380,24 @@ function home(){
     h('div',{className:'grid'+(prefs.layout==='list'?' list':' '+prefs.size)},...cards),
     btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)},'fab blue')];
 }
-function place(g,p){
+function place(g,p,topRow){
   const box=h('input',{type:'checkbox',checked:!!p.visited,onchange:()=>{p.visited=box.checked;save();render()}});
+  const check=h('label',{className:'check'},box,'Я здесь был');
   const map=h('a',{className:'btn',target:'_blank',rel:'noopener'});
   const geo=field(p,'geo','Координаты или ссылка из Яндекс Карт');
   const name=field(p,'name','Название места','textarea');
   name.className='name';name.rows=1;name.addEventListener('input',()=>grow(name));
+  const noteInput=field(p,'note','Заметка','textarea');
+  noteInput.className='note-field';noteInput.rows=1;noteInput.addEventListener('input',()=>grow(noteInput));
   const link=()=>{map.textContent=p.geo?'📍 '+(linkIn(p.geo)?'Открыть в Яндекс Картах':p.geo):'Найти в Яндекс Картах';map.href=mapUrl(p,g)};
   geo.addEventListener('input',link);name.addEventListener('input',link);
   link();
   const file=h('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>addPhoto(g,p,file.files[0])});
   return h('section',{className:'place glass'+(p.visited?' done':'')},
-    h('label',{className:'check'},box,'Я здесь был'),
+    topRow?h('div',{className:'row'},...topRow.childNodes,check):check,
     name,
     p.photo&&h('img',{src:src(p.photo),alt:p.name||'Фото места'}),
-    geo,h('div',{className:'row'},map),field(p,'note','Заметка','textarea'),file,
+    geo,h('div',{className:'row'},map),noteInput,file,
     h('div',{className:'row'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
@@ -399,7 +405,7 @@ function place(g,p){
 const dayOf=(g,p)=>p.day>0&&p.day<=(g.dayCount||0)?p.day:0;
 function addPlace(g,day){g.places.push({name:'',geo:'',note:'',day});save();render()}
 function placeCard(g,p,list,n){
-  const el=place(g,p),row=h('div',{className:'row'});
+  const row=h('div',{className:'row'});
   const move=(text,label,step)=>{
     const b=btn(text,()=>{
       const i=g.places.indexOf(p),j=g.places.indexOf(list[n+step]);
@@ -414,7 +420,7 @@ function placeCard(g,p,list,n){
     }},...Array.from({length:g.dayCount+1},(_,d)=>h('option',{value:d,textContent:d?'День '+d:'Без дня'})));
     pick.value=dayOf(g,p);pick.setAttribute('aria-label','Перенести в день');row.append(pick);
   }
-  el.prepend(row);return el;
+  return place(g,p,row);
 }
 function placeList(g){
   const out=[];
@@ -545,7 +551,7 @@ function detail(g){
 /* длинное название уменьшается, а потом переносится на вторую строку */
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function fitNames(){
-  document.querySelectorAll('textarea.name').forEach(grow);
+  document.querySelectorAll('textarea.name,textarea.note-field').forEach(grow);
   for(const b of document.querySelectorAll('.card b,.card .mute')){
     b.style.fontSize=b.style.whiteSpace='';
     /* ширину текста и поля меряем одним способом: с масштабом Safari scrollWidth ошибается */
@@ -569,20 +575,20 @@ async function init(){
     render();
   }catch(e){say('Не удалось загрузить поездки. Обновите страницу.')}
 }
-/* свайп от правого края влево для возврата на главный экран */
+/* свайп от левого края вправо для возврата на главный экран */
 (function(){
   let sx=0,sy=0,active=false;
   addEventListener('touchstart',e=>{
     if(!prefs.swipeBack||!current||e.touches.length!==1){active=false;return}
     const t=e.touches[0];
-    if(t.clientX>=innerWidth-48){sx=t.clientX;sy=t.clientY;active=true}else active=false;
+    if(t.clientX<=48){sx=t.clientX;sy=t.clientY;active=true}else active=false;
   },{passive:true});
   addEventListener('touchend',e=>{
     if(!active||!prefs.swipeBack||!current)return;
     active=false;
     const t=e.changedTouches[0];
     const dx=t.clientX-sx,dy=t.clientY-sy;
-    if(dx<-65&&Math.abs(dy)<Math.abs(dx)*0.75){note='';pending=null;open(null)}
+    if(dx>65&&Math.abs(dy)<Math.abs(dx)*0.75){note='';pending=null;open(null)}
   },{passive:true});
 })();
 init();
