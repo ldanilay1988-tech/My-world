@@ -123,11 +123,11 @@ button:active{transform:scale(.97)}
 button:disabled{opacity:.35;cursor:default}
 /* body::after удалён, чтобы не было расслоения цветов при оттягивании */
 :root[data-scheme="off"]{--accent:#4a5263;--a:transparent;--b:transparent;--c:transparent}
-:root[data-scheme="midnight"][data-theme]{--bg:#0a1030;--accent:#3d5bd9;--a:rgba(70,100,255,.45);--b:rgba(150,70,220,.34);--c:rgba(0,150,220,.28)}
-:root[data-scheme="coal"][data-theme]{--bg:#000;--accent:#565d6b;--a:rgba(120,125,140,.28);--b:rgba(90,95,110,.24);--c:rgba(70,75,90,.24)}
-:root[data-scheme="emerald"][data-theme]{--bg:#04150f;--accent:#0f7a55;--a:rgba(0,190,130,.36);--b:rgba(0,120,140,.34);--c:rgba(120,190,60,.2)}
-:root[data-scheme="sand"][data-theme]{--bg:#f7f1e6;--accent:#8a6233;--a:rgba(225,190,130,.5);--b:rgba(230,160,120,.3);--c:rgba(200,190,150,.4)}
-:root[data-scheme="ice"][data-theme]{--bg:#f3f8fc;--accent:#2a6f97;--a:rgba(150,215,240,.45);--b:rgba(190,205,255,.4);--c:rgba(200,240,240,.45)}
+:root[data-scheme="amber"]{--accent:#b45309;--a:rgba(245,158,11,.42);--b:rgba(251,191,36,.32);--c:rgba(234,88,12,.28)}
+:root[data-scheme="indigo"]{--accent:#4338ca;--a:rgba(99,102,241,.42);--b:rgba(129,140,248,.32);--c:rgba(56,189,248,.28)}
+:root[data-scheme="teal"]{--accent:#0f766e;--a:rgba(20,184,166,.42);--b:rgba(45,212,191,.32);--c:rgba(14,165,233,.28)}
+:root[data-scheme="coral"]{--accent:#be4b3a;--a:rgba(244,114,94,.42);--b:rgba(251,146,60,.32);--c:rgba(244,114,182,.26)}
+:root[data-scheme="slate"]{--accent:#475569;--a:rgba(100,116,139,.42);--b:rgba(148,163,184,.32);--c:rgba(71,85,105,.28)}
 .card{overflow:hidden}
 .place textarea.name{min-height:0;resize:none;overflow:hidden;font-size:20px;font-weight:700;line-height:1.3}
 /* установленное приложение на iPhone: фон идёт под строку с часами без полосы/рамки */
@@ -159,7 +159,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.0.9';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.0';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -254,7 +254,7 @@ let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,sw
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
-  const forced={midnight:'dark',coal:'dark',emerald:'dark',sand:'light',ice:'light'}[prefs.scheme];
+  const forced={}[prefs.scheme];
   const t=forced||(prefs.theme==='auto'?baseTheme:prefs.theme),r=document.documentElement;
   if(t)r.dataset.theme=t;else delete r.dataset.theme;
   r.dataset.scheme=prefs.scheme;
@@ -353,7 +353,7 @@ function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
   return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
     choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
-    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']]),
+    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['amber','Янтарь'],['indigo','Индиго'],['teal','Бирюза'],['coral','Коралл'],['slate','Сланец'],['off','Без цвета']]),
     choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
     choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
