@@ -903,20 +903,28 @@ async function init(){
 })();
 
 async function forceRefresh(){
-  say('Проверяю обновление…');
+  say('Обновляю…');
+  const bust='?_r='+Date.now();
   const reloadNow=()=>{
-    try{location.replace(location.href.split('#')[0])}catch(e){location.reload()}
+    try{location.replace(location.pathname+bust)}catch(e){location.href=location.pathname+bust}
   };
-  const guard=setTimeout(reloadNow,1800);
+  const guard=setTimeout(reloadNow,2500);
   try{
     if('serviceWorker' in navigator){
       const regs=await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(r=>r.update().catch(()=>{})));
+      if(navigator.serviceWorker.controller){
+        navigator.serviceWorker.controller.postMessage({type:'SKIP_WAITING'});
+      }
     }
     if('caches' in window){
       const keys=await caches.keys();
       await Promise.all(keys.map(k=>caches.delete(k)));
     }
+    try{
+      await fetch('./index.html?_nc='+Date.now(),{cache:'reload'});
+      await fetch('./sw.js?_nc='+Date.now(),{cache:'reload'});
+    }catch(e){}
   }catch(e){}
   clearTimeout(guard);
   reloadNow();
