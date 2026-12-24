@@ -151,6 +151,28 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .place textarea.note-field{min-height:0;height:40px;resize:none;overflow:hidden;line-height:1.35}
 .app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
+
+/* Сворачиваемые пункты настроек */
+.acc-section{padding:0;overflow:hidden}
+.acc-head{width:100%;border:0;border-radius:26px;background:transparent!important;box-shadow:none!important;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.acc-head:active{transform:none}
+.acc-title{font-weight:700;font-size:16px}
+.acc-right{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;flex-shrink:0}
+.acc-arrow{transition:transform .2s;display:inline-block}
+.acc-open .acc-arrow{transform:rotate(180deg)}
+.acc-body{padding:0 16px 16px}
+.acc-body .row:first-child{margin-top:0}
+.acc-sub{margin-top:12px}
+
+/* Вариант 4: Мягкое зерно / Плёнка */
+body.bg-grain::before{background:radial-gradient(circle at 22% 28%,var(--a) 0 14%,transparent 28%),radial-gradient(circle at 78% 42%,var(--b) 0 16%,transparent 32%),radial-gradient(circle at 45% 78%,var(--c) 0 15%,transparent 30%),linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.04));animation:drift 20s ease-in-out infinite alternate}
+body.bg-grain::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.08;background-image:radial-gradient(rgba(128,128,128,.55) .65px,transparent .65px),radial-gradient(rgba(128,128,128,.4) .5px,transparent .5px);background-size:6px 6px,9px 9px;background-position:0 0,3px 4px}
+
+/* Вариант 10: Стеклянная призма */
+body.bg-prism::before{background:conic-gradient(from 125deg at 30% 25%,var(--a),var(--b),var(--c),var(--a)),radial-gradient(circle at 75% 70%,var(--b) 0 18%,transparent 36%);filter:saturate(1.15);animation:prismShift 18s ease-in-out infinite alternate}
+body.bg-prism::after{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 48%,rgba(255,255,255,.12) 100%),repeating-linear-gradient(60deg,rgba(255,255,255,.04) 0 2px,transparent 2px 38px),repeating-linear-gradient(-60deg,rgba(255,255,255,.035) 0 2px,transparent 2px 44px)}
+@keyframes prismShift{to{transform:translate(-4%,3%) scale(1.05)}}
+
 </style>
 </head>
 <body>
@@ -159,7 +181,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.9';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.10';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -250,7 +272,7 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,bg:'drift'},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
@@ -258,6 +280,9 @@ function apply(){
   const t=forced||(prefs.theme==='auto'?baseTheme:prefs.theme),r=document.documentElement;
   if(t)r.dataset.theme=t;else delete r.dataset.theme;
   r.dataset.scheme=prefs.scheme;
+  document.body.classList.remove('bg-grain','bg-prism');
+  if(prefs.bg==='grain')document.body.classList.add('bg-grain');
+  else if(prefs.bg==='prism')document.body.classList.add('bg-prism');
   paintTop();
   fit();
 }
@@ -349,20 +374,86 @@ async function restore(){
   }
   tell(lost?'Поездки и настройки восстановлены, но не загрузилось фото: '+lost+'.':'Поездки и настройки восстановлены.');
 }
+const openSections=new Set();
+function sectionAcc(id,title,summary,bodyEl,forceOpen=false){
+  const isOpen=forceOpen||openSections.has(id);
+  const arrow=h('span',{className:'acc-arrow',textContent:'⌄','aria-hidden':'true'});
+  const head=h('button',{
+    type:'button',
+    className:'acc-head',
+    onclick:()=>{
+      if(openSections.has(id))openSections.delete(id);
+      else openSections.add(id);
+      render();
+    }
+  },
+    h('span',{className:'acc-title',textContent:title}),
+    h('span',{className:'acc-right'},summary&&h('span',{textContent:summary}),arrow)
+  );
+  head.setAttribute('aria-expanded',String(isOpen));
+  const kids=[head];
+  if(isOpen)kids.push(h('div',{className:'acc-body'},bodyEl));
+  return h('section',{className:'place glass acc-section'+(isOpen?' acc-open':'')},...kids);
+}
+function chooseBody(key,options){
+  return h('div',{className:'row'},...options.map(([v,text])=>{
+    const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
+    b.setAttribute('aria-pressed',prefs[key]===v);return b;
+  }));
+}
 function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
-  return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
-    choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
-    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']]),
-    choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
-    choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
-    choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
-    prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
-    togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
-    h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
-      h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
-      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})),
-    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
+  const themeOpts=[['auto','Авто'],['light','Светлая'],['dark','Тёмная']];
+  const schemeOpts=[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']];
+  const bgOpts=[['drift','Плавный дрейф'],['grain','Мягкое зерно'],['prism','Стеклянная призма']];
+  const fontOpts=[['s','Мелкий'],['m','Обычный'],['l','Крупный']];
+  const limitOpts=[50,60,70,80,90,100].map(v=>[v,v+'%']);
+  const layoutOpts=[['grid','Квадраты'],['list','Список']];
+  const sizeOpts=[['s','Маленький'],['m','Средний'],['l','Большой']];
+  const labelOf=(opts,val,fallback)=>(opts.find(o=>o[0]===val)||[,fallback])[1];
+
+  const layoutBody=h('div',{},
+    chooseBody('layout',layoutOpts),
+    prefs.layout==='grid'&&h('div',{className:'acc-sub'},
+      h('div',{className:'mute',textContent:'Размер квадратов'}),
+      chooseBody('size',sizeOpts)
+    )
+  );
+
+  const swipeInput=h('input',{type:'checkbox',checked:!!prefs.swipeBack,onchange:()=>{
+    prefs.swipeBack=swipeInput.checked;
+    try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
+    render();
+  }});
+  swipeInput.setAttribute('aria-label','Свайп справа для возврата');
+  const swipeBody=h('div',{className:'toggle-row'},
+    h('span',{},h('span',{className:'mute',textContent:'Проведите от правого края влево, чтобы вернуться на главный экран'})),
+    h('label',{className:'switch'},swipeInput,h('span',{className:'slider'}))
+  );
+
+  const backupBody=h('div',{},
+    file,
+    h('div',{className:'row'},
+      downloads&&btn('Сохранить копию',backup,'blue'),
+      btn('Восстановить из файла',()=>file.click()),
+      pending&&btn('Да, восстановить',restore,'blue')
+    ),
+    h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})
+  );
+
+  return [
+    btn('‹ Назад',()=>{note='';pending=null;open(null)}),
+    h('h1',{textContent:'Настройки'}),
+    sectionAcc('theme','Тема',labelOf(themeOpts,prefs.theme,'Авто'),chooseBody('theme',themeOpts)),
+    sectionAcc('scheme','Цветовая схема',labelOf(schemeOpts,prefs.scheme,'Небо'),chooseBody('scheme',schemeOpts)),
+    sectionAcc('bg','Фон',labelOf(bgOpts,prefs.bg,'Плавный дрейф'),chooseBody('bg',bgOpts)),
+    sectionAcc('font','Размер шрифта',labelOf(fontOpts,prefs.font,'Обычный'),chooseBody('font',fontOpts)),
+    sectionAcc('limit','Порог зелёной плитки',prefs.limit+'%',chooseBody('limit',limitOpts)),
+    sectionAcc('layout','Плитки на главном экране',labelOf(layoutOpts,prefs.layout,'Квадраты')+(prefs.layout==='grid'?' · '+labelOf(sizeOpts,prefs.size,'Средний'):''),layoutBody),
+    sectionAcc('swipeBack','Свайп справа для возврата',prefs.swipeBack?'Вкл':'Выкл',swipeBody),
+    sectionAcc('backup','Резервная копия',pending?'Готово к восстановлению':(note?'Обновлено':''),backupBody,!!(pending||note)),
+    h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})
+  ];
 }
 function gear(){
   const b=btn('',()=>open('settings'),'gear');
