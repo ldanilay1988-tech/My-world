@@ -19,9 +19,8 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07080d;--glass:rgba(40,44,60,.62);--edge:rgba(255,255,255,.16);--ink:#f4f5fa;--mute:#a7acbf;--blue:#6fb4ff;--green:rgba(48,209,88,.34);--a:#143a6b;--b:#551f45;--c:#4a3812;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#07080d;--glass:rgba(40,44,60,.62);--edge:rgba(255,255,255,.16);--ink:#f4f5fa;--mute:#a7acbf;--blue:#6fb4ff;--green:rgba(48,209,88,.34);--a:#143a6b;--b:#551f45;--c:#4a3812;color-scheme:dark}
 *{box-sizing:border-box}
-html{min-height:100%;background:var(--bg)}
-body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);position:relative;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 45% at 0 0,var(--a),transparent),radial-gradient(70% 45% at 100% 25%,var(--b),transparent),radial-gradient(80% 45% at 20% 100%,var(--c),transparent),var(--bg)}
+html{min-height:100%;background:var(--bg);overscroll-behavior-y:none}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);position:relative;overflow-x:hidden;overscroll-behavior-y:none}
 main{max-width:720px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 h1{font-size:34px;letter-spacing:-.02em;margin:4px 0}
 .mute{color:var(--mute);font-size:13px}
@@ -97,7 +96,7 @@ body{overflow-wrap:anywhere}
 :root{--s1:.6;--s2:.12;--s3:.34;--hi:rgba(255,255,255,.95);--lo:rgba(255,255,255,.55);--glow:rgba(255,255,255,.55)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--s1:.17;--s2:.04;--s3:.1;--hi:rgba(255,255,255,.45);--lo:rgba(255,255,255,.16);--glow:rgba(255,255,255,.08)}}
 :root[data-theme="dark"]{--s1:.17;--s2:.04;--s3:.1;--hi:rgba(255,255,255,.45);--lo:rgba(255,255,255,.16);--glow:rgba(255,255,255,.08)}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,var(--a) 0 9%,transparent 19%),radial-gradient(circle at 75% 45%,var(--b) 0 11%,transparent 22%),radial-gradient(circle at 35% 68%,var(--c) 0 10%,transparent 21%),radial-gradient(circle at 70% 80%,var(--a) 0 8%,transparent 18%);animation:drift 14s ease-in-out infinite alternate}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,var(--a) 0 9%,transparent 19%),radial-gradient(circle at 75% 45%,var(--b) 0 11%,transparent 22%),radial-gradient(circle at 35% 68%,var(--c) 0 10%,transparent 21%),radial-gradient(circle at 70% 80%,var(--a) 0 8%,transparent 18%);animation:drift 14s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(9%,-7%) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 .glass,.card.glass.done,button,a.btn{background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05);box-shadow:inset 1.5px 2px 1px -1px var(--hi),inset -1.5px -2px 1px -1px var(--lo),inset 0 0 22px var(--glow),0 14px 34px rgba(20,30,80,.2)}
@@ -121,7 +120,7 @@ button:active{transform:scale(.97)}
 .place>.row:first-child{margin:0 0 10px}
 .place select{font:inherit;font-size:16px;color:inherit;background:var(--glass);border:1px solid var(--edge);border-radius:99px;padding:8px 12px;margin-left:auto}
 button:disabled{opacity:.35;cursor:default}
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 90px);z-index:-1;pointer-events:none;background:linear-gradient(var(--top,transparent) 30%,transparent)}
+/* body::after удалён, чтобы не было расслоения цветов при оттягивании */
 :root[data-scheme="off"]{--accent:#4a5263;--a:transparent;--b:transparent;--c:transparent}
 :root[data-scheme="midnight"][data-theme]{--bg:#0a1030;--accent:#3d5bd9;--a:rgba(70,100,255,.45);--b:rgba(150,70,220,.34);--c:rgba(0,150,220,.28)}
 :root[data-scheme="coal"][data-theme]{--bg:#000;--accent:#565d6b;--a:rgba(120,125,140,.28);--b:rgba(90,95,110,.24);--c:rgba(70,75,90,.24)}
@@ -133,6 +132,14 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-
 /* установленное приложение на iPhone: фон идёт под строку с часами */
 html.ios-app body::after{display:none}
 html.ios-app{min-height:calc(100% + env(safe-area-inset-top,0px))}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toggle-row>span{display:flex;flex-direction:column;gap:2px}
+.switch{position:relative;display:inline-block;width:52px;height:30px;flex:none;cursor:pointer}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;background:rgba(120,125,140,.35);border-radius:99px;transition:.2s;border:1px solid var(--edge)}
+.slider::before{content:"";position:absolute;height:24px;width:24px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.switch input:checked+.slider{background:var(--accent,#0066e0)}
+.switch input:checked+.slider::before{transform:translateX(22px)}
 @media print{button,.row{display:none!important}.check{display:flex}}
 </style>
 </head>
@@ -233,7 +240,7 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}
 let downloads=null;
 function apply(){
@@ -248,7 +255,7 @@ function apply(){
 if(navigator.standalone)document.documentElement.classList.add('ios-app');
 function paintTop(){
   const r=document.documentElement,css=getComputedStyle(r),c=h('canvas',{width:1,height:1}).getContext('2d');
-  for(const name of ['--bg','--a']){c.fillStyle=css.getPropertyValue(name).trim()||'transparent';c.fillRect(0,0,1,1)}
+  c.fillStyle=css.getPropertyValue('--bg').trim()||'#eef0f8';c.fillRect(0,0,1,1);
   const top='#'+[...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
   r.style.setProperty('--top',top);r.style.backgroundColor=top;
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute('media');m.content=top});
@@ -269,6 +276,17 @@ function choose(key,title,options){
       const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
       b.setAttribute('aria-pressed',prefs[key]===v);return b;
     })));
+}
+function togglePref(key,title,desc){
+  const input=h('input',{type:'checkbox',checked:!!prefs[key],onchange:()=>{
+    prefs[key]=input.checked;
+    try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
+  }});
+  input.setAttribute('aria-label',title);
+  return h('section',{className:'place glass'},
+    h('div',{className:'toggle-row'},
+      h('span',{},h('b',{textContent:title}),desc&&h('span',{className:'mute',textContent:desc})),
+      h('label',{className:'switch'},input,h('span',{className:'slider'}))));
 }
 function photoData(id){
   return new Promise(ok=>{
@@ -322,6 +340,7 @@ function settings(){
     choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
     prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
+    togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
     h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
       h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки и фото.'}))];
@@ -550,6 +569,22 @@ async function init(){
     render();
   }catch(e){say('Не удалось загрузить поездки. Обновите страницу.')}
 }
+/* свайп от правого края влево для возврата на главный экран */
+(function(){
+  let sx=0,sy=0,active=false;
+  addEventListener('touchstart',e=>{
+    if(!prefs.swipeBack||!current||e.touches.length!==1){active=false;return}
+    const t=e.touches[0];
+    if(t.clientX>=innerWidth-48){sx=t.clientX;sy=t.clientY;active=true}else active=false;
+  },{passive:true});
+  addEventListener('touchend',e=>{
+    if(!active||!prefs.swipeBack||!current)return;
+    active=false;
+    const t=e.changedTouches[0];
+    const dx=t.clientX-sx,dy=t.clientY-sy;
+    if(dx<-65&&Math.abs(dy)<Math.abs(dx)*0.75){note='';pending=null;open(null)}
+  },{passive:true});
+})();
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
