@@ -143,6 +143,8 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .switch input:checked+.slider::before{transform:translateX(22px)}
 .route-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .route-title{font-size:22px;margin:24px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.route-actions{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;width:100%;margin-top:6px}
+.route-actions button{white-space:nowrap;flex:1 1 auto;min-width:0;text-align:center;font-size:clamp(13px,3.6vw,16px);padding:8px 10px}
 .route-meta{font-size:13px;color:var(--mute);font-weight:400}
 .route-new{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .route-new input{flex:1;min-width:180px;margin-top:0}
@@ -157,7 +159,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.7';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.9';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -249,7 +251,7 @@ const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited)
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
 let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
-try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
   const forced={midnight:'dark',coal:'dark',emerald:'dark',sand:'light',ice:'light'}[prefs.scheme];
@@ -273,7 +275,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTop);
 /* подгонка под экран: 390px — средний телефон */
 function fit(){
   const screenK=Math.min(1.2,Math.max(.88,Math.min(innerWidth,innerHeight)/390));
-  const z=screenK*({s:.9,m:1,l:1.15,xl:1.3}[prefs.font]||1);
+  const z=screenK*({s:.9,m:1,l:1.15}[prefs.font]||1);
   $('view').style.zoom=z;
   document.documentElement.style.setProperty('--field',Math.max(16,16/z)+'px');
   fitNames();
@@ -310,7 +312,7 @@ async function backup(){
   const copy=JSON.parse(JSON.stringify(guides));let lost=0;
   for(const p of copy.flatMap(g=>[g,...g.places]))if(p.photo){const d=await photoData(p.photo);if(d)p.photoData=d;else lost++}
   try{
-    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy})});
+    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy,prefs})});
     tell(lost?'Копия сохранена, но без '+lost+' фото.':'Копия сохранена.');
   }catch(e){tell('Копия не сохранена. Нажмите ещё раз.')}
 }
@@ -319,7 +321,7 @@ async function readBackup(file){
   try{
     const d=JSON.parse(await file.text());
     if(d.app!=='guides'||!d.guides.every(g=>g&&Array.isArray(g.places)))throw 0;
-    pending=d.guides;tell('В файле поездок: '+pending.length+'. Совпадающие поездки будут заменены версией из копии.');
+    pending=d.guides;window.pendingPrefs=d.prefs&&typeof d.prefs==='object'?d.prefs:null;tell('В файле поездок: '+pending.length+(window.pendingPrefs?' + настройки приложения':'')+'. Совпадающие поездки будут заменены версией из копии.');
   }catch(e){pending=null;tell('Это не похоже на копию путеводителей.')}
 }
 async function restore(){
@@ -338,21 +340,28 @@ async function restore(){
     if(i<0)guides.push(g);else guides[i]=g;
     save(g);
   }
-  tell(lost?'Поездки восстановлены, но не загрузилось фото: '+lost+'.':'Поездки восстановлены.');
+  if(window.pendingPrefs){
+    Object.assign(prefs,window.pendingPrefs);
+    if(prefs.font==='xl')prefs.font='l';
+    window.pendingPrefs=null;
+    try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
+    apply();
+  }
+  tell(lost?'Поездки и настройки восстановлены, но не загрузилось фото: '+lost+'.':'Поездки и настройки восстановлены.');
 }
 function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
   return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
     choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
     choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']]),
-    choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный'],['xl','Очень крупный']]),
+    choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
     choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
     prefs.layout==='grid'&&choose('size','Размер квадратов',[['s','Маленький'],['m','Средний'],['l','Большой']]),
     togglePref('swipeBack','Свайп справа для возврата','Проведите от правого края влево, чтобы вернуться на главный экран'),
     h('section',{className:'place glass'},h('b',{textContent:'Резервная копия'}),file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
-      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки и фото.'})),
+      h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'})),
     h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION})];
 }
 function gear(){
@@ -507,11 +516,12 @@ function placeList(g){
     if(routes.length||!t.isMain){
       const headingKids=[t.title,' ',h('span',{className:'route-meta',textContent:list.length?'('+doneCnt+'/'+list.length+')':'(пусто)'})];
       if(!t.isMain){
-        headingKids.push(btn('Переименовать',()=>{
-          const next=prompt('Название ветки маршрута',t.title);
-          if(next!==null){renameRoute(g,t.id,next);render()}
-        }));
-        headingKids.push(danger('Убрать ветку',()=>removeRoute(g,t.id)));
+        headingKids.push(h('div',{className:'route-actions'},
+          btn('Переименовать',()=>{
+            const next=prompt('Название ветки маршрута',t.title);
+            if(next!==null){renameRoute(g,t.id,next);render()}
+          }),
+          danger('Убрать ветку',()=>removeRoute(g,t.id))));
       }
       out.push(h('h2',{className:'route-title'},...headingKids));
     }
