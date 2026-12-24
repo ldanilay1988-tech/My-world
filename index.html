@@ -166,7 +166,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.2';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.3';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -190,7 +190,11 @@ function field(obj,key,ph,tag='input'){
 /* старые путеводители с днями переносятся в список мест */
 function upgrade(g){
   if(!g.places)g.places=(g.days||[]).flatMap((d,i)=>(d.places||[]).map(p=>({...p,note:['День '+(i+1),d.title,p.time,p.note].filter(Boolean).join(' · ')})));
-  delete g.days;return g;
+  delete g.days;
+  if(!Array.isArray(g.routes))g.routes=[];
+  const valid=new Set(g.routes.map(r=>r.id));
+  for(const p of g.places){if(p.route&&!valid.has(p.route))delete p.route}
+  return g;
 }
 function write(id){
   const g=guides.find(x=>x.id===id),copy=g&&JSON.parse(JSON.stringify(g));
@@ -453,12 +457,6 @@ function place(g,p,topRow){
 let activeRoute='all';
 function ensureRoutes(g){
   if(!Array.isArray(g.routes))g.routes=[];
-  if(!g.routes.length&&(g.places||[]).some(p=>p.route)){
-    const seen=new Set();
-    for(const p of g.places){
-      if(p.route&&!seen.has(p.route)){seen.add(p.route);g.routes.push({id:p.route,title:'Маршрут'})}
-    }
-  }
   return g.routes;
 }
 const routeOf=(g,p)=>{
