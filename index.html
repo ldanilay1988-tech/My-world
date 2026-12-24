@@ -162,8 +162,9 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .ptr-indicator{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-120%);z-index:9999;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:transform .18s ease,opacity .18s ease;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
 .ptr-indicator.show{opacity:1}
 .ptr-indicator.ready{color:var(--accent,#0066e0)}
-.update-row{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.update-row .app-version{margin-top:0}
+.version-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.version-card>span{display:flex;flex-direction:column;gap:2px}
+.version-card button{padding:7px 14px;font-size:14px;flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -172,7 +173,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.4';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.5';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -405,9 +406,10 @@ function settings(){
     accSection('backup','Резервная копия','',h('div',{},file,
       h('div',{className:'row'},downloads&&btn('Сохранить копию',backup,'blue'),btn('Восстановить из файла',()=>file.click()),pending&&btn('Да, восстановить',restore,'blue')),
       h('p',{className:'mute',textContent:note||'В копию входят поездки, места, отметки, фото и все настройки приложения.'}))),
-    h('div',{className:'update-row'},
-      h('p',{className:'app-version',textContent:'Версия приложения: '+APP_VERSION}),
-      btn('Обновить',()=>forceRefresh()))];
+    h('section',{className:'place glass'},
+      h('div',{className:'version-card'},
+        h('span',{},h('b',{textContent:'Версия приложения'}),h('span',{className:'mute',textContent:'Текущая: '+APP_VERSION})),
+        btn('Обновить',()=>forceRefresh())))];
 }
 function gear(){
   const b=btn('',()=>open('settings'),'gear');
