@@ -165,6 +165,14 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .version-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .version-card>span{display:flex;flex-direction:column;gap:2px}
 .version-card button{padding:7px 14px;font-size:14px;flex:none;white-space:nowrap}
+
+:root[data-scheme="nord"]{--accent:#2b6cb0;--a:rgba(56,189,248,.42);--b:rgba(59,130,246,.34);--c:rgba(165,243,252,.28)}
+:root[data-scheme="aurora"]{--accent:#15803d;--a:rgba(52,211,153,.42);--b:rgba(167,139,250,.34);--c:rgba(45,212,191,.3)}
+:root[data-scheme="plum"]{--accent:#86198f;--a:rgba(217,70,239,.40);--b:rgba(147,51,234,.34);--c:rgba(244,114,182,.28)}
+:root[data-scheme="copper"]{--accent:#9a3412;--a:rgba(234,88,12,.42);--b:rgba(217,119,6,.34);--c:rgba(251,146,60,.28)}
+:root[data-scheme="lagoon"]{--accent:#0369a1;--a:rgba(14,165,233,.42);--b:rgba(20,184,166,.34);--c:rgba(125,211,252,.3)}
+.scheme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.scheme-grid button{width:100%;padding:8px 10px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 </style>
 </head>
 <body>
@@ -173,7 +181,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.5';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.6';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -325,7 +333,8 @@ function accSection(id,title,valText,body){
 }
 function choose(key,title,options){
   const cur=(options.find(([v])=>v===prefs[key])||[])[1]||'';
-  const row=h('div',{className:'row'},...options.map(([v,text])=>{
+  const cls=key==='scheme'?'scheme-grid':'row';
+  const row=h('div',{className:cls},...options.map(([v,text])=>{
     const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
     b.setAttribute('aria-pressed',prefs[key]===v);return b;
   }));
@@ -396,7 +405,7 @@ function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
   return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
     choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
-    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['amber','Янтарь'],['indigo','Индиго'],['teal','Бирюза'],['coral','Коралл'],['slate','Сланец'],['off','Без цвета']]),
+    choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['amber','Янтарь'],['indigo','Индиго'],['teal','Бирюза'],['coral','Коралл'],['slate','Сланец'],['nord','Норд'],['aurora','Аврора'],['plum','Слива'],['copper','Медь'],['lagoon','Лагуна'],['off','Без цвета']]),
     choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
     choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
@@ -748,6 +757,10 @@ async function init(){
 
 async function forceRefresh(){
   say('Проверяю обновление…');
+  const reloadNow=()=>{
+    try{location.replace(location.href.split('#')[0])}catch(e){location.reload()}
+  };
+  const guard=setTimeout(reloadNow,1800);
   try{
     if('serviceWorker' in navigator){
       const regs=await navigator.serviceWorker.getRegistrations();
@@ -758,7 +771,8 @@ async function forceRefresh(){
       await Promise.all(keys.map(k=>caches.delete(k)));
     }
   }catch(e){}
-  location.reload();
+  clearTimeout(guard);
+  reloadNow();
 }
 /* собственный свайп вниз для обновления (для iOS, где нет встроенного) */
 (function(){
@@ -766,6 +780,14 @@ async function forceRefresh(){
   document.body.append(ind);
   let sy=0,sx=0,pull=0,active=false,busy=false;
   const THRESHOLD=82;
+  const reset=()=>{
+    active=false;busy=false;pull=0;
+    ind.classList.remove('show','ready');
+    ind.style.transform='translate(-50%,-120%)';
+    ind.textContent='↓ Потяните для обновления';
+  };
+  addEventListener('pageshow',reset);
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&busy)reset()});
   addEventListener('touchstart',e=>{
     if(busy||!prefs.pullToRefresh||e.touches.length!==1)return;
     if((window.scrollY||document.documentElement.scrollTop||0)>2)return;
@@ -787,12 +809,6 @@ async function forceRefresh(){
       else{ind.classList.remove('ready');ind.textContent='↓ Потяните для обновления'}
     }
   },{passive:true});
-  const reset=()=>{
-    active=false;pull=0;
-    ind.classList.remove('show','ready');
-    ind.style.transform='translate(-50%,-120%)';
-    ind.textContent='↓ Потяните для обновления';
-  };
   addEventListener('touchend',()=>{
     if(!active||busy)return;
     if(pull>=THRESHOLD){
@@ -801,6 +817,7 @@ async function forceRefresh(){
       ind.style.transform='translate(-50%,16px)';
       ind.textContent='⟳ Обновляю…';
       forceRefresh();
+      setTimeout(()=>{if(busy)reset()},3000);
       return;
     }
     reset();
