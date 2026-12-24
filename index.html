@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Мой мир</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -166,7 +166,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.1';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.2';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -281,13 +281,25 @@ function paintTop(){
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTop);
 /* подгонка под экран: 390px — средний телефон */
 function fit(){
-  const screenK=Math.min(1.2,Math.max(.88,Math.min(innerWidth,innerHeight)/390));
+  const vw=(window.visualViewport&&window.visualViewport.scale)||1;
+  const effW=innerWidth*vw,effH=innerHeight*vw;
+  const screenK=Math.min(1.2,Math.max(.88,Math.min(effW,effH)/390));
   const z=screenK*({s:.9,m:1,l:1.15}[prefs.font]||1);
   $('view').style.zoom=z;
   document.documentElement.style.setProperty('--field',Math.max(16,16/z)+'px');
   fitNames();
 }
 addEventListener('resize',fit);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+let lastTap=0;
+addEventListener('touchend',e=>{
+  if(e.touches.length>0)return;
+  const now=Date.now();
+  if(now-lastTap<300&&!e.target.closest('input,textarea,select,button,a,label')){e.preventDefault()}
+  lastTap=now;
+},{passive:false});
 const openAcc={};
 function accSection(id,title,valText,body){
   const isOpen=!!openAcc[id];
@@ -583,10 +595,10 @@ async function makePdf(g,withInfo){
   page();
   const cover=await load(g.photo);
   if(cover){picture(cover,0,0,W,620,0);y=680}else{x.fillStyle=accent;x.fillRect(0,0,W,260);y=330}
+  const opts=typeof withInfo==='object'&&withInfo?withInfo:{info:!!withInfo,track:'all'};
   text(g.title||'Моя поездка',M,84,'#10131c',800);
   text([g.dayCount?'Дней: '+g.dayCount:'','Мест: '+g.places.length].filter(Boolean).join('   •   '),M,32,accent,600);
   if(opts.info&&g.info){y+=20;text(g.info,M,30,'#444a5a')}
-  const opts=typeof withInfo==='object'&&withInfo?withInfo:{info:!!withInfo,track:'all'};
   const filteredPlaces=opts.track&&opts.track!=='all'?g.places.filter(p=>routeOf(g,p)===opts.track):g.places;
   if(opts.track&&opts.track!=='all'){text('Маршрут: '+routeName(g,opts.track),M,34,accent,700);y+=10}
   let n=0,last=-1,lastTrack='';
