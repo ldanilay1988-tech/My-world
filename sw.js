@@ -1,4 +1,4 @@
-const CACHE='putevoditel-1-1-6';
+const CACHE='putevoditel-1-1-7';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   self.skipWaiting();

@@ -173,6 +173,17 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 :root[data-scheme="lagoon"]{--accent:#0369a1;--a:rgba(14,165,233,.42);--b:rgba(20,184,166,.34);--c:rgba(125,211,252,.3)}
 .scheme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .scheme-grid button{width:100%;padding:8px 10px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+
+.card,.card *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card.pinned .info b::before{content:"📌 ";font-size:.88em}
+.ctx-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;animation:ctxFadeIn .14s ease-out}
+@keyframes ctxFadeIn{from{opacity:0}to{opacity:1}}
+.ctx-sheet{width:min(340px,100%);padding:14px;border-radius:24px;display:flex;flex-direction:column;gap:8px;transform:scale(.96);animation:ctxPopIn .15s ease-out forwards}
+@keyframes ctxPopIn{to{transform:scale(1)}}
+.ctx-head{padding:2px 6px 6px;border-bottom:1px solid var(--edge);display:flex;flex-direction:column;gap:2px}
+.ctx-head b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx-action{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;font-size:16px;font-weight:600;text-align:left;border-radius:16px}
+.ctx-cancel{width:100%;padding:10px 14px;font-size:15px;color:var(--mute);text-align:center;border-radius:16px}
 </style>
 </head>
 <body>
@@ -181,7 +192,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.6';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.7';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -438,13 +449,88 @@ function stats(){
   const items=[[guides.filter(done).length,'поездки'],[all.length,'места'],[all.filter(p=>p.visited).length,'посещено']];
   return h('div',{className:'stats glass'},...items.map(([n,t])=>h('div',{},h('b',{textContent:n}),h('span',{textContent:t}))));
 }
+let activeCtx=null;
+function closeCtx(){
+  if(activeCtx&&activeCtx.parentNode)activeCtx.remove();
+  activeCtx=null;
+}
+function setPinned(g,val){
+  g.pinned=!!val;
+  if(g.pinned)g.pinnedAt=Date.now();
+  else delete g.pinnedAt;
+  save(g);
+  render();
+}
+function openCardMenu(g){
+  closeCtx();
+  const isPin=!!g.pinned;
+  const actionBtn=btn(
+    isPin?'📌 Открепить':'📌 Закрепить',
+    ()=>{closeCtx();setPinned(g,!isPin)},
+    isPin?'ctx-action':'ctx-action blue'
+  );
+  const cancelBtn=btn('Отмена',closeCtx,'ctx-cancel');
+  const sheet=h('div',{className:'ctx-sheet glass',onclick:e=>e.stopPropagation()},
+    h('div',{className:'ctx-head'},
+      h('b',{textContent:g.title||'Без названия'}),
+      h('span',{className:'mute',textContent:isPin?'Закреплена вверху списка':'Обычная карточка'})),
+    actionBtn,
+    cancelBtn
+  );
+  const backdrop=h('div',{className:'ctx-backdrop',onclick:closeCtx},sheet);
+  document.body.append(backdrop);
+  activeCtx=backdrop;
+}
+function attachLongPress(el,g){
+  let timer=null,sx=0,sy=0,triggered=false;
+  const clear=()=>{if(timer){clearTimeout(timer);timer=null}};
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return clear();
+    triggered=false;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+    clear();
+    timer=setTimeout(()=>{
+      triggered=true;
+      if(navigator.vibrate)try{navigator.vibrate(15)}catch(err){}
+      openCardMenu(g);
+    },520);
+  },{passive:true});
+  el.addEventListener('touchmove',e=>{
+    if(!timer||!e.touches.length)return;
+    const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+    if(Math.hypot(dx,dy)>10)clear();
+  },{passive:true});
+  el.addEventListener('touchend',e=>{
+    clear();
+    if(triggered){e.preventDefault();e.stopPropagation();setTimeout(()=>{triggered=false},300)}
+  });
+  el.addEventListener('touchcancel',clear,{passive:true});
+  el.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    openCardMenu(g);
+  });
+  el.addEventListener('click',e=>{
+    if(triggered){e.preventDefault();e.stopPropagation();return}
+    open(g);
+  });
+}
+function compareGuides(a,b){
+  const pa=a.pinned?1:0,pb=b.pinned?1:0;
+  if(pa!==pb)return pb-pa;
+  if(pa&&pb&&(a.pinnedAt||0)!==(b.pinnedAt||0))return (b.pinnedAt||0)-(a.pinnedAt||0);
+  return (a.title||'').localeCompare(b.title||'','ru');
+}
 function home(){
-  const cards=[...guides].sort((a,b)=>(a.title||'').localeCompare(b.title||'','ru')).map(g=>{
-    return h('button',{type:'button',className:'card glass'+(done(g)?' done':''),onclick:()=>open(g)},
+  closeCtx();
+  const cards=[...guides].sort(compareGuides).map(g=>{
+    const cls='card glass'+(done(g)?' done':'')+(g.pinned?' pinned':'');
+    const card=h('button',{type:'button',className:cls},
       h('div',{className:'pic'},g.photo?h('img',{className:'cover',src:src(g.photo),alt:''}):h('div',{className:'cover',textContent:(g.title||'?')[0].toUpperCase()})),
       ring(g),
       h('div',{className:'info'},h('b',{textContent:g.title||'Без названия'}),
       h('span',{className:'mute',textContent:prefs.layout==='grid'&&prefs.size==='s'?label(g).replace('Посещено ',''):label(g)})));
+    attachLongPress(card,g);
+    return card;
   });
   return [h('div',{className:'top'},h('h1',{textContent:'Путешествия'}),gear()),
     !guides.length&&h('p',{textContent:'Куда едем? Создайте первую карточку и добавьте в неё места.'}),
