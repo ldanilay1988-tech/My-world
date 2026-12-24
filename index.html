@@ -178,10 +178,10 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 .card.pinned .info b::before{content:"📌 ";font-size:.88em}
 html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
-.ctx-backdrop{position:fixed;inset:0;z-index:10000;touch-action:none;overscroll-behavior:none;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:ctxFadeIn .14s ease-out}
+.ctx-backdrop{position:fixed;inset:0;z-index:10000;touch-action:none;overscroll-behavior:none;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px;animation:ctxFadeIn .14s ease-out}
 @keyframes ctxFadeIn{from{opacity:0}to{opacity:1}}
-.ctx-sheet{width:min(340px,100%);padding:14px;border-radius:24px;display:flex;flex-direction:column;gap:8px;transform:scale(.96);animation:ctxPopIn .15s ease-out forwards}
-@keyframes ctxPopIn{to{transform:scale(1)}}
+.ctx-sheet{position:fixed;left:50%;width:min(340px,calc(100vw - 32px));padding:14px;border-radius:24px;display:flex;flex-direction:column;gap:8px;transform:translateX(-50%) scale(.96);animation:ctxPopIn .15s ease-out forwards}
+@keyframes ctxPopIn{to{transform:translateX(-50%) scale(1)}}
 .ctx-head{padding:2px 6px 6px;border-bottom:1px solid var(--edge);display:flex;flex-direction:column;gap:2px}
 .ctx-head b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctx-action{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;font-size:16px;font-weight:600;text-align:left;border-radius:16px}
@@ -194,7 +194,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.10';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.11';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -469,7 +469,7 @@ function setPinned(g,val){
   save(g);
   render();
 }
-function openCardMenu(g){
+function openCardMenu(g,anchorEl){
   closeCtx();
   clearSel();
   menuOpenedAt=Date.now();
@@ -511,6 +511,19 @@ function openCardMenu(g){
   },sheet);
   document.body.append(backdrop);
   activeCtx=backdrop;
+  requestAnimationFrame(()=>{
+    if(!sheet.isConnected)return;
+    const sh=sheet.getBoundingClientRect().height||196;
+    const minTop=64;
+    const maxTop=Math.max(minTop,window.innerHeight-sh-24);
+    let top=Math.round((window.innerHeight-sh)*0.42);
+    if(anchorEl&&anchorEl.getBoundingClientRect){
+      const r=anchorEl.getBoundingClientRect();
+      top=Math.round(r.top-sh-12);
+      if(top<minTop)top=Math.round(r.bottom+12);
+    }
+    sheet.style.top=Math.min(maxTop,Math.max(minTop,top))+'px';
+  });
 }
 function attachLongPress(el,g){
   let timer=null,sx=0,sy=0,triggered=false,suppressClickUntil=0;
@@ -526,7 +539,7 @@ function attachLongPress(el,g){
       suppressClickUntil=Date.now()+1200;
       clearSel();
       if(navigator.vibrate)try{navigator.vibrate(15)}catch(err){}
-      openCardMenu(g);
+      openCardMenu(g,el);
     },450);
   },{passive:true});
   el.addEventListener('touchmove',e=>{
@@ -549,7 +562,7 @@ function attachLongPress(el,g){
     triggered=true;
     suppressClickUntil=Date.now()+1200;
     clearSel();
-    openCardMenu(g);
+    openCardMenu(g,el);
   });
   el.addEventListener('click',e=>{
     if(triggered||Date.now()<suppressClickUntil){
