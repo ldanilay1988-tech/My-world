@@ -192,7 +192,7 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.7';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.8';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -461,28 +461,47 @@ function setPinned(g,val){
   save(g);
   render();
 }
+let menuOpenedAt=0;
 function openCardMenu(g){
   closeCtx();
+  menuOpenedAt=Date.now();
   const isPin=!!g.pinned;
   const actionBtn=btn(
     isPin?'📌 Открепить':'📌 Закрепить',
-    ()=>{closeCtx();setPinned(g,!isPin)},
+    e=>{e.stopPropagation();closeCtx();setPinned(g,!isPin)},
     isPin?'ctx-action':'ctx-action blue'
   );
-  const cancelBtn=btn('Отмена',closeCtx,'ctx-cancel');
-  const sheet=h('div',{className:'ctx-sheet glass',onclick:e=>e.stopPropagation()},
+  const cancelBtn=btn('Отмена',e=>{e.stopPropagation();closeCtx()},'ctx-cancel');
+  const sheet=h('div',{
+    className:'ctx-sheet glass',
+    onclick:e=>e.stopPropagation(),
+    ontouchend:e=>e.stopPropagation()
+  },
     h('div',{className:'ctx-head'},
       h('b',{textContent:g.title||'Без названия'}),
       h('span',{className:'mute',textContent:isPin?'Закреплена вверху списка':'Обычная карточка'})),
     actionBtn,
     cancelBtn
   );
-  const backdrop=h('div',{className:'ctx-backdrop',onclick:closeCtx},sheet);
+  const backdrop=h('div',{
+    className:'ctx-backdrop',
+    onclick:e=>{
+      if(e.target!==backdrop)return;
+      if(Date.now()-menuOpenedAt<450)return;
+      closeCtx();
+    },
+    ontouchend:e=>{
+      if(e.target!==backdrop)return;
+      if(Date.now()-menuOpenedAt<450)return;
+      e.preventDefault();
+      closeCtx();
+    }
+  },sheet);
   document.body.append(backdrop);
   activeCtx=backdrop;
 }
 function attachLongPress(el,g){
-  let timer=null,sx=0,sy=0,triggered=false;
+  let timer=null,sx=0,sy=0,triggered=false,suppressClickUntil=0;
   const clear=()=>{if(timer){clearTimeout(timer);timer=null}};
   el.addEventListener('touchstart',e=>{
     if(e.touches.length!==1)return clear();
@@ -491,26 +510,38 @@ function attachLongPress(el,g){
     clear();
     timer=setTimeout(()=>{
       triggered=true;
+      suppressClickUntil=Date.now()+900;
       if(navigator.vibrate)try{navigator.vibrate(15)}catch(err){}
       openCardMenu(g);
-    },520);
+    },480);
   },{passive:true});
   el.addEventListener('touchmove',e=>{
     if(!timer||!e.touches.length)return;
     const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
-    if(Math.hypot(dx,dy)>10)clear();
+    if(Math.hypot(dx,dy)>12)clear();
   },{passive:true});
   el.addEventListener('touchend',e=>{
     clear();
-    if(triggered){e.preventDefault();e.stopPropagation();setTimeout(()=>{triggered=false},300)}
+    if(triggered){
+      triggered=false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
   });
-  el.addEventListener('touchcancel',clear,{passive:true});
+  el.addEventListener('touchcancel',()=>{clear();triggered=false},{passive:true});
   el.addEventListener('contextmenu',e=>{
     e.preventDefault();
+    e.stopPropagation();
+    suppressClickUntil=Date.now()+900;
     openCardMenu(g);
   });
   el.addEventListener('click',e=>{
-    if(triggered){e.preventDefault();e.stopPropagation();return}
+    if(triggered||Date.now()<suppressClickUntil){
+      triggered=false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     open(g);
   });
 }
