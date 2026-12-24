@@ -101,6 +101,9 @@ body::before{content:"";position:fixed;left:-30%;right:-30%;top:calc(-30% - env(
 @keyframes drift{to{transform:translate(6%,-4%) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 .glass,.card.glass.done,button,a.btn{background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05);box-shadow:inset 1.5px 2px 1px -1px var(--hi),inset -1.5px -2px 1px -1px var(--lo),inset 0 0 22px var(--glow),0 14px 34px rgba(20,30,80,.2)}
+.acc-section.glass{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+.acc-section.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05)}
+.acc-section>*{position:relative;z-index:1}
 .blue{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),var(--accent,#0066e0);border-color:rgba(255,255,255,.55)}
 @supports(background:color-mix(in srgb,red 50%,transparent)){.blue{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),color-mix(in srgb,var(--accent,#0066e0) 82%,transparent)}}
 button:active{transform:scale(.97)}
@@ -165,12 +168,18 @@ html.ios-app body::before{top:calc(-30% - env(safe-area-inset-top,0px))}
 .acc-sub{margin-top:12px}
 
 /* Вариант 4: Мягкое зерно / Плёнка */
-body.bg-grain::before{background:radial-gradient(circle at 22% 28%,var(--a) 0 14%,transparent 28%),radial-gradient(circle at 78% 42%,var(--b) 0 16%,transparent 32%),radial-gradient(circle at 45% 78%,var(--c) 0 15%,transparent 30%),linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.04));animation:drift 20s ease-in-out infinite alternate}
-body.bg-grain::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.08;background-image:radial-gradient(rgba(128,128,128,.55) .65px,transparent .65px),radial-gradient(rgba(128,128,128,.4) .5px,transparent .5px);background-size:6px 6px,9px 9px;background-position:0 0,3px 4px}
+body.bg-grain{--g1:rgba(160,185,225,.42);--g2:rgba(225,175,205,.38);--g3:rgba(180,215,195,.36);--dot:rgba(30,36,52,.22)}
+@media(prefers-color-scheme:dark){body.bg-grain:not([data-light]){--g1:rgba(42,78,130,.46);--g2:rgba(115,52,96,.4);--g3:rgba(38,96,86,.38);--dot:rgba(235,240,255,.16)}}
+html[data-theme="dark"] body.bg-grain{--g1:rgba(42,78,130,.46);--g2:rgba(115,52,96,.4);--g3:rgba(38,96,86,.38);--dot:rgba(235,240,255,.16)}
+body.bg-grain::before{background:radial-gradient(circle at 20% 25%,var(--g1) 0 18%,transparent 36%),radial-gradient(circle at 80% 40%,var(--g2) 0 20%,transparent 38%),radial-gradient(circle at 42% 78%,var(--g3) 0 20%,transparent 38%);animation:drift 20s ease-in-out infinite alternate}
+body.bg-grain::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:radial-gradient(var(--dot) .9px,transparent .9px),radial-gradient(var(--dot) .65px,transparent .65px);background-size:5px 5px,8px 8px;background-position:0 0,2.5px 3.5px}
 
 /* Вариант 10: Стеклянная призма */
-body.bg-prism::before{background:conic-gradient(from 125deg at 30% 25%,var(--a),var(--b),var(--c),var(--a)),radial-gradient(circle at 75% 70%,var(--b) 0 18%,transparent 36%);filter:saturate(1.15);animation:prismShift 18s ease-in-out infinite alternate}
-body.bg-prism::after{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 48%,rgba(255,255,255,.12) 100%),repeating-linear-gradient(60deg,rgba(255,255,255,.04) 0 2px,transparent 2px 38px),repeating-linear-gradient(-60deg,rgba(255,255,255,.035) 0 2px,transparent 2px 44px)}
+body.bg-prism{--p1:rgba(95,175,255,.45);--p2:rgba(245,145,205,.42);--p3:rgba(120,230,210,.4);--line:rgba(255,255,255,.45)}
+@media(prefers-color-scheme:dark){body.bg-prism{--p1:rgba(55,115,235,.48);--p2:rgba(175,75,220,.42);--p3:rgba(35,185,175,.38);--line:rgba(255,255,255,.18)}}
+html[data-theme="dark"] body.bg-prism{--p1:rgba(55,115,235,.48);--p2:rgba(175,75,220,.42);--p3:rgba(35,185,175,.38);--line:rgba(255,255,255,.18)}
+body.bg-prism::before{background:conic-gradient(from 125deg at 32% 28%,var(--p1),var(--p2),var(--p3),var(--p1)),radial-gradient(circle at 76% 72%,var(--p2) 0 22%,transparent 42%);animation:prismShift 18s ease-in-out infinite alternate}
+body.bg-prism::after{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.03) 48%,rgba(255,255,255,.22) 100%),repeating-linear-gradient(60deg,var(--line) 0 2px,transparent 2px 34px),repeating-linear-gradient(-60deg,var(--line) 0 2px,transparent 2px 40px)}
 @keyframes prismShift{to{transform:translate(-4%,3%) scale(1.05)}}
 
 </style>
@@ -181,7 +190,7 @@ body.bg-prism::after{content:"";position:fixed;inset:-10%;z-index:-1;pointer-eve
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.10';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.11';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -272,17 +281,21 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,bg:'drift'},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,bg:'none'},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
 function apply(){
   const forced={midnight:'dark',coal:'dark',emerald:'dark',sand:'light',ice:'light'}[prefs.scheme];
   const t=forced||(prefs.theme==='auto'?baseTheme:prefs.theme),r=document.documentElement;
   if(t)r.dataset.theme=t;else delete r.dataset.theme;
+  if(prefs.bg&&prefs.bg!=='none'&&prefs.scheme!=='off')prefs.scheme='off';
+  if(prefs.scheme&&prefs.scheme!=='off'&&prefs.bg&&prefs.bg!=='none')prefs.bg='none';
   r.dataset.scheme=prefs.scheme;
   document.body.classList.remove('bg-grain','bg-prism');
-  if(prefs.bg==='grain')document.body.classList.add('bg-grain');
-  else if(prefs.bg==='prism')document.body.classList.add('bg-prism');
+  if(prefs.scheme==='off'){
+    if(prefs.bg==='grain')document.body.classList.add('bg-grain');
+    else if(prefs.bg==='prism')document.body.classList.add('bg-prism');
+  }
   paintTop();
   fit();
 }
@@ -397,7 +410,13 @@ function sectionAcc(id,title,summary,bodyEl,forceOpen=false){
 }
 function chooseBody(key,options){
   return h('div',{className:'row'},...options.map(([v,text])=>{
-    const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
+    const b=btn(text,()=>{
+      prefs[key]=v;
+      if(key==='bg'&&v!=='none')prefs.scheme='off';
+      if(key==='scheme'&&v!=='off')prefs.bg='none';
+      try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}
+      apply();render();
+    },prefs[key]===v?'blue':'');
     b.setAttribute('aria-pressed',prefs[key]===v);return b;
   }));
 }
@@ -405,7 +424,7 @@ function settings(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>readBackup(file.files[0])});
   const themeOpts=[['auto','Авто'],['light','Светлая'],['dark','Тёмная']];
   const schemeOpts=[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['midnight','Полночь'],['coal','Уголь'],['emerald','Изумруд'],['sand','Песок'],['ice','Лёд'],['off','Без цвета']];
-  const bgOpts=[['drift','Плавный дрейф'],['grain','Мягкое зерно'],['prism','Стеклянная призма']];
+  const bgOpts=[['none','Без фона'],['grain','Мягкое зерно'],['prism','Стеклянная призма']];
   const fontOpts=[['s','Мелкий'],['m','Обычный'],['l','Крупный']];
   const limitOpts=[50,60,70,80,90,100].map(v=>[v,v+'%']);
   const layoutOpts=[['grid','Квадраты'],['list','Список']];
@@ -446,7 +465,7 @@ function settings(){
     h('h1',{textContent:'Настройки'}),
     sectionAcc('theme','Тема',labelOf(themeOpts,prefs.theme,'Авто'),chooseBody('theme',themeOpts)),
     sectionAcc('scheme','Цветовая схема',labelOf(schemeOpts,prefs.scheme,'Небо'),chooseBody('scheme',schemeOpts)),
-    sectionAcc('bg','Фон',labelOf(bgOpts,prefs.bg,'Плавный дрейф'),chooseBody('bg',bgOpts)),
+    sectionAcc('bg','Фон',labelOf(bgOpts,prefs.bg,'Без фона'),chooseBody('bg',bgOpts)),
     sectionAcc('font','Размер шрифта',labelOf(fontOpts,prefs.font,'Обычный'),chooseBody('font',fontOpts)),
     sectionAcc('limit','Порог зелёной плитки',prefs.limit+'%',chooseBody('limit',limitOpts)),
     sectionAcc('layout','Плитки на главном экране',labelOf(layoutOpts,prefs.layout,'Квадраты')+(prefs.layout==='grid'?' · '+labelOf(sizeOpts,prefs.size,'Средний'):''),layoutBody),
