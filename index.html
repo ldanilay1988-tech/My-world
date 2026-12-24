@@ -20,7 +20,7 @@
 :root[data-theme="dark"]{--bg:#07080d;--glass:rgba(40,44,60,.62);--edge:rgba(255,255,255,.16);--ink:#f4f5fa;--mute:#a7acbf;--blue:#6fb4ff;--green:rgba(48,209,88,.34);--a:#143a6b;--b:#551f45;--c:#4a3812;color-scheme:dark}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--bg);overscroll-behavior-y:auto;-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);position:relative;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:transparent;position:relative;overflow-x:clip;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
 main{transform:translateZ(0)}
 main{max-width:720px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 h1{font-size:34px;letter-spacing:-.02em;margin:4px 0}
@@ -97,7 +97,7 @@ body{overflow-wrap:anywhere}
 :root{--s1:.6;--s2:.12;--s3:.34;--hi:rgba(255,255,255,.95);--lo:rgba(255,255,255,.55);--glow:rgba(255,255,255,.55)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--s1:.17;--s2:.04;--s3:.1;--hi:rgba(255,255,255,.45);--lo:rgba(255,255,255,.16);--glow:rgba(255,255,255,.08)}}
 :root[data-theme="dark"]{--s1:.17;--s2:.04;--s3:.1;--hi:rgba(255,255,255,.45);--lo:rgba(255,255,255,.16);--glow:rgba(255,255,255,.08)}
-body::before{content:"";position:fixed;left:-30%;right:-30%;top:calc(-30% - env(safe-area-inset-top,0px));bottom:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,var(--a) 0 9%,transparent 19%),radial-gradient(circle at 75% 45%,var(--b) 0 11%,transparent 22%),radial-gradient(circle at 35% 68%,var(--c) 0 10%,transparent 21%),radial-gradient(circle at 70% 80%,var(--a) 0 8%,transparent 18%);animation:drift 14s ease-in-out infinite alternate}
+body::before{content:"";position:fixed;inset:calc(-20% - env(safe-area-inset-top,0px)) -20% -20% -20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 18% 22%,var(--a) 0%,transparent 48%),radial-gradient(circle at 82% 38%,var(--b) 0%,transparent 52%),radial-gradient(circle at 28% 76%,var(--c) 0%,transparent 50%),radial-gradient(circle at 76% 84%,var(--a) 0%,transparent 46%);animation:drift 14s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(6%,-4%) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 .glass,.card.glass.done,button,a.btn{background:linear-gradient(135deg,rgba(255,255,255,var(--s1)),rgba(255,255,255,var(--s2)) 45%,rgba(255,255,255,var(--s3)));-webkit-backdrop-filter:blur(14px) saturate(220%) brightness(1.05);backdrop-filter:blur(14px) saturate(220%) brightness(1.05);box-shadow:inset 1.5px 2px 1px -1px var(--hi),inset -1.5px -2px 1px -1px var(--lo),inset 0 0 22px var(--glow),0 14px 34px rgba(20,30,80,.2)}
@@ -194,7 +194,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.11';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.12';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -307,7 +307,7 @@ function paintTop(){
   c.fillStyle=css.getPropertyValue('--bg').trim()||'#eef0f8';c.fillRect(0,0,1,1);
   const top='#'+[...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
   r.style.setProperty('--top',top);r.style.backgroundColor=top;
-  document.body.style.backgroundColor=top;
+  document.body.style.backgroundColor='transparent';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute('media');m.content=top});
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTop);
