@@ -19,8 +19,9 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07080d;--glass:rgba(40,44,60,.62);--edge:rgba(255,255,255,.16);--ink:#f4f5fa;--mute:#a7acbf;--blue:#6fb4ff;--green:rgba(48,209,88,.34);--a:#143a6b;--b:#551f45;--c:#4a3812;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#07080d;--glass:rgba(40,44,60,.62);--edge:rgba(255,255,255,.16);--ink:#f4f5fa;--mute:#a7acbf;--blue:#6fb4ff;--green:rgba(48,209,88,.34);--a:#143a6b;--b:#551f45;--c:#4a3812;color-scheme:dark}
 *{box-sizing:border-box}
-html{min-height:100%;background:var(--bg);overscroll-behavior-y:none}
-body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);position:relative;overflow-x:hidden;overscroll-behavior-y:none}
+html{min-height:100%;background:var(--bg);overscroll-behavior-y:auto;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);position:relative;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+main{transform:translateZ(0)}
 main{max-width:720px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 h1{font-size:34px;letter-spacing:-.02em;margin:4px 0}
 .mute{color:var(--mute);font-size:13px}
@@ -140,6 +141,11 @@ html.ios-app{min-height:calc(100% + env(safe-area-inset-top,0px))}
 .slider::before{content:"";position:absolute;height:24px;width:24px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .switch input:checked+.slider{background:var(--accent,#0066e0)}
 .switch input:checked+.slider::before{transform:translateX(22px)}
+.route-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.route-title{font-size:22px;margin:24px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.route-meta{font-size:13px;color:var(--mute);font-weight:400}
+.route-new{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.route-new input{flex:1;min-width:180px;margin-top:0}
 .place textarea.note-field{min-height:0;height:40px;resize:none;overflow:hidden;line-height:1.35}
 .app-version{margin-top:18px;text-align:center;font-size:12px;color:var(--mute)}
 @media print{button,.row{display:none!important}.check{display:flex}}
@@ -151,7 +157,7 @@ html.ios-app{min-height:calc(100% + env(safe-area-inset-top,0px))}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.5';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='v1.0.6';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -240,7 +246,7 @@ function mapUrl(p,g){
 const share=g=>g.places.length?g.places.filter(p=>p.visited).length/g.places.length:0;
 const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs.limit*g.places.length;
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
-function open(g){current=g;render();scrollTo(0,0)}
+function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
 let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}
@@ -402,8 +408,44 @@ function place(g,p,topRow){
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
 }
+let activeRoute='all';
+function ensureRoutes(g){
+  if(!Array.isArray(g.routes))g.routes=[];
+  if(!g.routes.length&&(g.places||[]).some(p=>p.route)){
+    const seen=new Set();
+    for(const p of g.places){
+      if(p.route&&!seen.has(p.route)){seen.add(p.route);g.routes.push({id:p.route,title:'Маршрут'})}
+    }
+  }
+  return g.routes;
+}
+const routeOf=(g,p)=>{
+  const routes=ensureRoutes(g);
+  return p.route&&routes.some(r=>r.id===p.route)?p.route:'main';
+};
+const routeName=(g,id)=>id==='main'?(g.title||'Город'):((ensureRoutes(g).find(r=>r.id===id)||{}).title||'Маршрут');
+function addRoute(g,title){
+  ensureRoutes(g);
+  const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  g.routes.push({id,title:(title||'').trim()||'Выезд по области'});
+  activeRoute=id;
+  save(g);render();
+}
+function renameRoute(g,id,title){
+  const r=ensureRoutes(g).find(x=>x.id===id);
+  if(!r)return;
+  r.title=(title||'').trim()||'Маршрут';
+  save(g);
+}
+function removeRoute(g,id){
+  ensureRoutes(g);
+  g.places.forEach(p=>{if(p.route===id)p.route='main'});
+  g.routes=g.routes.filter(x=>x.id!==id);
+  if(activeRoute===id)activeRoute='all';
+  save(g);render();
+}
 const dayOf=(g,p)=>p.day>0&&p.day<=(g.dayCount||0)?p.day:0;
-function addPlace(g,day){g.places.push({name:'',geo:'',note:'',day});save();render()}
+function addPlace(g,day,route='main'){g.places.push({name:'',geo:'',note:'',day,route});save();render()}
 function placeCard(g,p,list,n){
   const row=h('div',{className:'row'});
   const move=(text,label,step)=>{
@@ -414,6 +456,14 @@ function placeCard(g,p,list,n){
     b.disabled=!list[n+step];b.setAttribute('aria-label',label);return b;
   };
   row.append(move('↑','Выше',-1),move('↓','Ниже',1));
+  const routes=ensureRoutes(g);
+  if(routes.length){
+    const rPick=h('select',{onchange:()=>{
+      p.route=rPick.value==='main'?'':rPick.value;
+      g.places.splice(g.places.indexOf(p),1);g.places.push(p);save();render();
+    }},h('option',{value:'main',textContent:g.title||'Город'}),...routes.map(r=>h('option',{value:r.id,textContent:r.title})));
+    rPick.value=routeOf(g,p);rPick.setAttribute('aria-label','Нитка маршрута');row.append(rPick);
+  }
   if(g.dayCount){
     const pick=h('select',{onchange:()=>{
       p.day=+pick.value;g.places.splice(g.places.indexOf(p),1);g.places.push(p);save();render();
@@ -422,14 +472,54 @@ function placeCard(g,p,list,n){
   }
   return place(g,p,row);
 }
-function placeList(g){
+function renderTrackItems(g,trackId,trackPlaces){
   const out=[];
-  for(let d=1;d<=(g.dayCount||0)+1;d++){
-    const day=d>(g.dayCount||0)?0:d,list=g.places.filter(p=>dayOf(g,p)===day);
-    if(g.dayCount&&(day||list.length))out.push(h('h2',{className:'day-title',textContent:day?'День '+day:'Без дня'}));
-    out.push(...list.map((p,n)=>placeCard(g,p,list,n)));
-    if(day)out.push(h('div',{className:'row'},btn('+ Место в день '+day,()=>addPlace(g,day))));
+  if(g.dayCount){
+    for(let d=1;d<=(g.dayCount||0)+1;d++){
+      const day=d>(g.dayCount||0)?0:d,list=trackPlaces.filter(p=>dayOf(g,p)===day);
+      if(day||list.length)out.push(h('h3',{className:'day-title',textContent:day?'День '+day:'Без дня'}));
+      out.push(...list.map((p,n)=>placeCard(g,p,list,n)));
+      if(day)out.push(h('div',{className:'row'},btn('+ Место в день '+day,()=>addPlace(g,day,trackId))));
+    }
+  }else{
+    out.push(...trackPlaces.map((p,n)=>placeCard(g,p,trackPlaces,n)));
+    out.push(h('div',{className:'row'},btn('+ Добавить место в ветку',()=>addPlace(g,0,trackId))));
   }
+  return out;
+}
+function placeList(g){
+  const routes=ensureRoutes(g);
+  const tracks=[{id:'main',title:g.title||'Сам город',isMain:true},...routes.map(r=>({...r,isMain:false}))];
+  const out=[];
+  if(routes.length){
+    const pills=[btn('Все ветки ('+g.places.length+')',()=>{activeRoute='all';render()},activeRoute==='all'?'blue':'')];
+    for(const t of tracks){
+      const cnt=g.places.filter(p=>routeOf(g,p)===t.id).length;
+      pills.push(btn(t.title+' · '+cnt,()=>{activeRoute=t.id;render()},activeRoute===t.id?'blue':''));
+    }
+    out.push(h('div',{className:'route-bar'},...pills));
+  }
+  const visibleTracks=activeRoute==='all'?tracks:tracks.filter(t=>t.id===activeRoute);
+  for(const t of visibleTracks){
+    const list=g.places.filter(p=>routeOf(g,p)===t.id);
+    const doneCnt=list.filter(p=>p.visited).length;
+    if(routes.length||!t.isMain){
+      const headingKids=[t.title,' ',h('span',{className:'route-meta',textContent:list.length?'('+doneCnt+'/'+list.length+')':'(пусто)'})];
+      if(!t.isMain){
+        headingKids.push(btn('Переименовать',()=>{
+          const next=prompt('Название ветки маршрута',t.title);
+          if(next!==null){renameRoute(g,t.id,next);render()}
+        }));
+        headingKids.push(danger('Убрать ветку',()=>removeRoute(g,t.id)));
+      }
+      out.push(h('h2',{className:'route-title'},...headingKids));
+    }
+    out.push(...renderTrackItems(g,t.id,list));
+  }
+  const newName=h('input',{placeholder:'Новая ветка: выезд по области, трасса, замок…'});
+  newName.setAttribute('aria-label','Название новой ветки маршрута');
+  const addBtn=btn('+ Ветка по области',()=>{addRoute(g,newName.value);newName.value=''});
+  out.push(h('div',{className:'route-new'},newName,addBtn));
   return out;
 }
 /* PDF маршрута: страницы рисуются на canvas, поэтому кириллица и фото не ломаются */
@@ -464,13 +554,17 @@ async function makePdf(g,withInfo){
   if(cover){picture(cover,0,0,W,620,0);y=680}else{x.fillStyle=accent;x.fillRect(0,0,W,260);y=330}
   text(g.title||'Моя поездка',M,84,'#10131c',800);
   text([g.dayCount?'Дней: '+g.dayCount:'','Мест: '+g.places.length].filter(Boolean).join('   •   '),M,32,accent,600);
-  if(withInfo&&g.info){y+=20;text(g.info,M,30,'#444a5a')}
-  let n=0,last=-1;
-  const days=g.places.map(p=>p.day>0&&p.day<=(g.dayCount||0)?p.day:0);
-  const order=g.places.map((p,i)=>[p,days[i]]).sort((a,b)=>(a[1]||999)-(b[1]||999));
-  for(const [p,day] of order){
+  if(opts.info&&g.info){y+=20;text(g.info,M,30,'#444a5a')}
+  const opts=typeof withInfo==='object'&&withInfo?withInfo:{info:!!withInfo,track:'all'};
+  const filteredPlaces=opts.track&&opts.track!=='all'?g.places.filter(p=>routeOf(g,p)===opts.track):g.places;
+  if(opts.track&&opts.track!=='all'){text('Маршрут: '+routeName(g,opts.track),M,34,accent,700);y+=10}
+  let n=0,last=-1,lastTrack='';
+  const days=filteredPlaces.map(p=>p.day>0&&p.day<=(g.dayCount||0)?p.day:0);
+  const order=filteredPlaces.map((p,i)=>[p,days[i],routeOf(g,p)]).sort((a,b)=>(a[1]||999)-(b[1]||999));
+  for(const [p,day,tr] of order){
     const im=await load(p.photo);
     room(im?640:220);y+=36;
+    if(ensureRoutes(g).length&&(!opts.track||opts.track==='all')&&tr!==lastTrack){text(routeName(g,tr),M,44,accent,800);y+=12;lastTrack=tr;last=-1}
     if(g.dayCount&&day!==last){text(day?'День '+day:'Ещё места',M,48,accent,800);y+=16;last=day}
     x.fillStyle=accent;x.beginPath();x.arc(M+28,y+26,28,0,7);x.fill();
     font(28,700);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(++n,M+28,y+27);x.textAlign='left';
@@ -514,21 +608,29 @@ async function buildPdf(pages){
 function pdfBlock(g){
   if(!downloads)return null;
   let file=null;
+  const routes=ensureRoutes(g);
+  const trackSel=routes.length?h('select',{onchange:()=>{send.hidden=true}},
+    h('option',{value:'all',textContent:'Вся поездка (все ветки)'}),
+    h('option',{value:'main',textContent:g.title||'Город'}),
+    ...routes.map(r=>h('option',{value:r.id,textContent:r.title}))):null;
+  if(trackSel)trackSel.setAttribute('aria-label','Какую ветку выгрузить в PDF');
   const info=h('input',{type:'checkbox'}),note=h('p',{className:'mute'});
   const send=btn('Отправить PDF',async()=>{
-    try{await downloads.save({filename:(g.title||'маршрут').replace(/[\\/:*?"<>|]/g,' ')+'.pdf',data:file});note.textContent='Готово.'}
+    const suffix=trackSel&&trackSel.value!=='all'?' - '+routeName(g,trackSel.value):'';
+    try{await downloads.save({filename:((g.title||'маршрут')+suffix).replace(/[\\/:*?"<>|]/g,' ')+'.pdf',data:file});note.textContent='Готово.'}
     catch(e){note.textContent='Файл не отправлен. Нажмите ещё раз.'}
   },'blue');
   send.hidden=true;
   const make=btn('Сделать PDF',async()=>{
     make.disabled=true;send.hidden=true;note.textContent='Готовлю PDF…';
-    try{file=await makePdf(g,info.checked);send.hidden=false;note.textContent='PDF готов.'}
+    try{file=await makePdf(g,{info:info.checked,track:trackSel?trackSel.value:'all'});send.hidden=false;note.textContent='PDF готов.'}
     catch(e){note.textContent='Не получилось сделать PDF.'}
     make.disabled=false;
   });
   info.onchange=()=>{send.hidden=true};
   $('view').oninput=()=>{send.hidden=true};
   return h('section',{className:'place glass'},h('b',{textContent:'Поделиться маршрутом'}),
+    trackSel&&h('div',{className:'row'},trackSel),
     h('label',{className:'row'},info,'Добавить «Полезное» (билеты, бюджет)'),h('div',{className:'row'},make,send),note);
 }
 function detail(g){
