@@ -212,6 +212,8 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 .city{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;margin-top:6px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);font-size:18px;font-weight:600}
 .city span{min-width:0;overflow-wrap:anywhere}
 .city button{flex:none;padding:6px 12px;font-size:14px;box-shadow:none}
+.stats{column-gap:6px}
+.stats span{display:block;white-space:nowrap;min-width:0}
 </style>
 </head>
 <body>
@@ -220,7 +222,7 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.23';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.24';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1108,7 +1110,17 @@ function detail(g){
 }
 /* длинное название уменьшается, а потом переносится на вторую строку */
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+/* подписи статистики: каждая в одну строку и все одного размера */
+function fitStats(){
+  const labels=[...document.querySelectorAll('.stats span')];
+  if(!labels.length)return;
+  labels.forEach(e=>e.style.fontSize='');
+  const long=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width+.5};
+  let f=parseFloat(getComputedStyle(labels[0]).fontSize);
+  while(f>8&&labels.some(long)){f-=.5;labels.forEach(e=>e.style.fontSize=f+'px')}
+}
 function fitNames(){
+  fitStats();
   document.querySelectorAll('textarea.name,textarea.note-field').forEach(grow);
   for(const b of document.querySelectorAll('.card b,.card .mute')){
     b.style.fontSize=b.style.whiteSpace='';
