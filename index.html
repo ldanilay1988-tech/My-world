@@ -121,7 +121,8 @@ button:active{transform:scale(.97)}
 .place>.row:first-child{margin:0 0 10px}
 .place select{font:inherit;font-size:16px;color:inherit;background:var(--glass);border:1px solid var(--edge);border-radius:99px;padding:8px 12px;margin-left:auto}
 button:disabled{opacity:.35;cursor:default}
-/* body::after удалён, чтобы не было расслоения цветов при оттягивании */
+/* цветные пятна плавно гаснут к низу: на iPhone слой может быть короче экрана, и без этого виден резкий край */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:28vh;z-index:-1;pointer-events:none;background:linear-gradient(transparent,var(--bg) 85%)}
 :root[data-scheme="off"]{--accent:#4a5263;--a:transparent;--b:transparent;--c:transparent}
 :root[data-scheme="amber"]{--accent:#b45309;--a:rgba(245,158,11,.42);--b:rgba(251,191,36,.32);--c:rgba(234,88,12,.28)}
 :root[data-scheme="indigo"]{--accent:#4338ca;--a:rgba(99,102,241,.42);--b:rgba(129,140,248,.32);--c:rgba(56,189,248,.28)}
@@ -192,7 +193,11 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 .crop p{margin:0;max-width:340px}
 .crop-frame{position:relative;flex:none;overflow:hidden;border-radius:18px;outline:2px solid #fff;touch-action:none;cursor:grab}
 .crop-frame img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-select:none;pointer-events:none;-webkit-touch-callout:none}
-.crop input[type=range]{width:min(320px,100%)}
+.crop input[type=range]{-webkit-appearance:none;appearance:none;width:min(320px,100%);height:32px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.crop input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.45)}
+.crop input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.crop input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.45)}
+.crop input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
 .crop-actions{display:flex;gap:12px}
 .crop-actions button:not(.blue){background:#2b2f3a;color:#fff}
 </style>
@@ -203,7 +208,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.12';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.13';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
