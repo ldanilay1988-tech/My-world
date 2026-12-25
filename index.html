@@ -208,7 +208,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.13';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.14';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -915,12 +915,12 @@ function detail(g){
     h('p',{className:'mute',textContent:label(g)}),
     field(g,'info','Полезное: билеты, жильё, бюджет','textarea'),
     ...placeList(g),
-    pdfBlock(g),
     h('div',{className:'row'},
       btn('+ Добавить место',()=>addPlace(g,0),'blue'),
       btn('+ Добавить день',()=>{g.dayCount=(g.dayCount||0)+1;save();render()}),
       g.dayCount>0&&danger('Убрать день '+g.dayCount,()=>{g.places.forEach(p=>{if(p.day===g.dayCount)p.day=0});g.dayCount--;save();render()}),
-      danger('Удалить поездку',()=>{[g,...g.places].forEach(p=>drop(p.photo));guides=guides.filter(x=>x!==g);save(g);open(null)}))];
+      danger('Удалить поездку',()=>{[g,...g.places].forEach(p=>drop(p.photo));guides=guides.filter(x=>x!==g);save(g);open(null)})),
+    pdfBlock(g)];
 }
 /* длинное название уменьшается, а потом переносится на вторую строку */
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
