@@ -200,6 +200,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 .crop input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
 .crop-actions{display:flex;gap:12px}
 .crop-actions button:not(.blue){background:#2b2f3a;color:#fff}
+.route-out p{margin:10px 0}.route-out ol{margin:8px 0;padding-left:22px}.route-out .btn,.route-out button{margin-top:4px}
 </style>
 </head>
 <body>
@@ -208,7 +209,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.14';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.15';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -743,6 +744,59 @@ function placeCard(g,p,list,n){
   }
   return place(g,p,row);
 }
+/* маршрут по ветке или дню одной ссылкой в Яндекс Картах */
+function pointOf(p){
+  let t=String(p.geo||'').trim();try{t=decodeURIComponent(t)}catch(e){}
+  const N='(-?\\d{1,3}(?:\\.\\d+)?)';
+  const ok=(lat,lon,rough)=>Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat:+lat,lon:+lon,rough}:null;
+  let m=t.match(new RegExp('^'+N+'\\s*[,; ]\\s*'+N+'$'));
+  if(m)return ok(m[1],m[2]);
+  /* в ссылках Яндекса сначала долгота, потом широта */
+  m=t.match(new RegExp('(?:whatshere\\[point\\]|poi\\[point\\]|[?&]pt)='+N+','+N));
+  if(m)return ok(m[2],m[1]);
+  m=t.match(new RegExp('[?&]ll='+N+','+N));
+  if(m)return ok(m[2],m[1],true);
+  return null;
+}
+const nameOf=p=>p.name||'Без названия';
+function distance(a,b){return Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(a.lat*Math.PI/180))}
+function routeTools(g,list,title){
+  if(list.length<2)return null;
+  const out=h('div',{className:'route-out'});
+  const points=()=>list.map(p=>({p,c:pointOf(p)}));
+  const url=all=>'https://yandex.ru/maps/?rtext='+all.filter(x=>x.c).map(x=>x.c.lat+','+x.c.lon).join('~')+'&rtt=auto';
+  const go=h('a',{className:'btn blue',textContent:'🧭 '+title,href:'https://yandex.ru/maps/',target:'_blank',rel:'noopener'});
+  go.onclick=e=>{
+    const all=points(),found=all.filter(x=>x.c),missing=all.filter(x=>!x.c),rough=found.filter(x=>x.c.rough);
+    out.replaceChildren();
+    if(found.length>1&&!missing.length&&!rough.length){go.href=url(all);return}
+    e.preventDefault();
+    if(missing.length)out.append(h('p',{textContent:'Нет координат: '+missing.map(x=>nameOf(x.p)).join(', ')+'. Вставьте их в поле места.'}));
+    if(rough.length)out.append(h('p',{textContent:'Точка взята по центру карты из ссылки, проверьте: '+rough.map(x=>nameOf(x.p)).join(', ')+'.'}));
+    if(found.length>1)out.append(h('a',{className:'btn',textContent:'Открыть маршрут, точек: '+found.length,href:url(all),target:'_blank',rel:'noopener'}));
+    else out.append(h('p',{textContent:'Для маршрута нужны хотя бы две точки с координатами.'}));
+  };
+  const sort=btn('Предложить порядок',()=>{
+    const all=points(),rest=all.filter(x=>x.c);
+    out.replaceChildren();
+    if(rest.length<3){out.append(h('p',{textContent:'Нужны хотя бы три места с координатами.'}));return}
+    const order=[rest.shift()];
+    while(rest.length){
+      const last=order[order.length-1].c;let best=0;
+      rest.forEach((x,i)=>{if(distance(last,x.c)<distance(last,rest[best].c))best=i});
+      order.push(...rest.splice(best,1));
+    }
+    const next=[...order,...all.filter(x=>!x.c)].map(x=>x.p);
+    if(next.every((p,i)=>p===list[i])){out.append(h('p',{textContent:'Места уже стоят в таком порядке.'}));return}
+    out.append(h('p',{textContent:'Начиная с первого места, по прямой до ближайшего:'}),
+      h('ol',{},...next.map(p=>h('li',{textContent:nameOf(p)}))),
+      btn('Применить порядок',()=>{
+        const slots=list.map(p=>g.places.indexOf(p)).sort((a,b)=>a-b);
+        slots.forEach((slot,i)=>g.places[slot]=next[i]);save(g);render();
+      },'blue'));
+  });
+  return h('div',{},h('div',{className:'row'},go,sort),out);
+}
 function renderTrackItems(g,trackId,trackPlaces){
   const out=[];
   if(g.dayCount){
@@ -751,6 +805,7 @@ function renderTrackItems(g,trackId,trackPlaces){
       if(day||list.length)out.push(h('h3',{className:'day-title',textContent:day?'День '+day:'Без дня'}));
       out.push(...list.map((p,n)=>placeCard(g,p,list,n)));
       if(day)out.push(h('div',{className:'row'},btn('+ Место в день '+day,()=>addPlace(g,day,trackId))));
+      out.push(routeTools(g,list,day?'Маршрут дня '+day:'Маршрут без дня'));
     }
   }else{
     out.push(...trackPlaces.map((p,n)=>placeCard(g,p,trackPlaces,n)));
@@ -787,12 +842,18 @@ function placeList(g){
       out.push(h('h2',{className:'route-title'},...headingKids));
     }
     out.push(...renderTrackItems(g,t.id,list));
+    const inOrder=g.dayCount?[...list].sort((a,b)=>(dayOf(g,a)||999)-(dayOf(g,b)||999)):list;
+    if(!g.dayCount)out.push(routeTools(g,list,'Маршрут'));
+    else if(inOrder.length>1){
+      /* общий маршрут по всем дням: порядок по дням уже задан, поэтому без перестановки */
+      const all=routeTools(g,inOrder,'Маршрут всей ветки');all.querySelector('button').remove();out.push(all);
+    }
   }
   const newName=h('input',{placeholder:'Новая ветка: выезд по области, трасса, замок…'});
   newName.setAttribute('aria-label','Название новой ветки маршрута');
   const addBtn=btn('+ Ветка по области',()=>{addRoute(g,newName.value);newName.value=''});
   out.push(h('div',{className:'route-new'},newName,addBtn));
-  return out;
+  return out.filter(Boolean);
 }
 /* PDF маршрута: страницы рисуются на canvas, поэтому кириллица и фото не ломаются */
 async function makePdf(g,withInfo){
