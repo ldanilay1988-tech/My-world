@@ -210,7 +210,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.18';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.19';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -809,23 +809,47 @@ function routeTools(g,list,title){
     if(missing.length)out.append(h('p',{className:'mute',textContent:'Без координат, в маршрут не вошли: '+missing.map(x=>nameOf(x.p)).join(', ')+'. Нажмите «Найти координаты» в их карточках.'}));
   };
   const sort=btn('Предложить порядок',()=>{
-    const all=points(),rest=all.filter(x=>x.c);
-    out.replaceChildren();
-    if(rest.length<3){out.append(h('p',{textContent:'Нужны хотя бы три места с координатами.'}));return}
-    const order=[rest.shift()];
-    while(rest.length){
-      const last=order[order.length-1].c;let best=0;
-      rest.forEach((x,i)=>{if(distance(last,x.c)<distance(last,rest[best].c))best=i});
-      order.push(...rest.splice(best,1));
-    }
-    const next=[...order,...all.filter(x=>!x.c)].map(x=>x.p);
-    if(next.every((p,i)=>p===list[i])){out.append(h('p',{textContent:'Места уже стоят в таком порядке.'}));return}
-    out.append(h('p',{textContent:'Начиная с первого места, по прямой до ближайшего:'}),
-      h('ol',{},...next.map(p=>h('li',{textContent:nameOf(p)}))),
-      btn('Применить порядок',()=>{
-        const slots=list.map(p=>g.places.indexOf(p)).sort((a,b)=>a-b);
-        slots.forEach((slot,i)=>g.places[slot]=next[i]);save(g);render();
-      },'blue'));
+    const say=t=>result.replaceChildren(h('p',{textContent:t}));
+    const result=h('div',{});
+    const build=start=>{
+      const todo=list.filter(p=>!p.visited),rest=todo.map(p=>({p,c:pointOf(p)})).filter(x=>x.c);
+      if(rest.length<2)return say('Нужны хотя бы два непосещённых места с координатами.');
+      const order=[];let last=start;
+      while(rest.length){
+        let best=0;rest.forEach((x,i)=>{if(distance(last,x.c)<distance(last,rest[best].c))best=i});
+        const [x]=rest.splice(best,1);order.push(x.p);last=x.c;
+      }
+      const skipped=todo.filter(p=>!order.includes(p));
+      const next=[...list.filter(p=>p.visited),...order,...skipped];
+      result.replaceChildren(h('p',{textContent:'От вашей точки, по прямой до ближайшего:'}),
+        h('ol',{},...order.map(p=>h('li',{textContent:nameOf(p)}))),
+        next.every((p,i)=>p===list[i])?h('p',{textContent:'Места уже стоят в таком порядке.'}):btn('Применить порядок',()=>{
+          const slots=list.map(p=>g.places.indexOf(p)).sort((a,b)=>a-b);
+          slots.forEach((slot,i)=>g.places[slot]=next[i]);save(g);render();
+        },'blue'));
+    };
+    const gps=btn('📍 Я здесь (по GPS)',()=>{
+      if(!navigator.geolocation)return say('Местоположение недоступно. Впишите, где вы.');
+      say('Определяю местоположение…');
+      navigator.geolocation.getCurrentPosition(
+        pos=>build({lat:pos.coords.latitude,lon:pos.coords.longitude}),
+        ()=>say('Не получилось. Разрешите доступ к геолокации или впишите, где вы.'),
+        {enableHighAccuracy:true,timeout:15000});
+    },'blue');
+    const where=h('input',{placeholder:'Или: Минск, адрес, координаты'});where.setAttribute('aria-label','Где я сейчас');
+    const from=btn('Построить отсюда',async()=>{
+      const value=where.value.trim();
+      if(!value)return say('Напишите, где вы.');
+      const point=parsePoint(value);
+      if(point)return build(point);
+      say('Ищу…');
+      try{
+        const hits=await searchPlace(value);
+        if(!hits.length)return say('Не нашлось. Напишите короче или вставьте координаты.');
+        result.replaceChildren(h('p',{textContent:'Где вы?'}),...hits.map(x=>btn(x.display_name,()=>build({lat:+x.lat,lon:+x.lon}),'hit')));
+      }catch(e){say('Поиск недоступен. Проверьте интернет.')}
+    });
+    out.replaceChildren(h('p',{textContent:'Откуда начинаем?'}),h('div',{className:'row'},gps),where,h('div',{className:'row'},from),result);
   });
   if(list.length<2)sort.hidden=true;
   return h('div',{},h('div',{className:'row'},go,sort),out);
