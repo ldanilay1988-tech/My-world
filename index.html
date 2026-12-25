@@ -201,6 +201,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 .crop-actions{display:flex;gap:12px}
 .crop-actions button:not(.blue){background:#2b2f3a;color:#fff}
 .route-out p{margin:10px 0}.route-out ol{margin:8px 0;padding-left:22px}.route-out .btn,.route-out button{margin-top:4px}
+.route-out .hit{display:block;width:100%;text-align:left;border-radius:14px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -209,7 +210,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.15';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.16';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -681,7 +682,7 @@ function place(g,p,topRow){
     topRow?h('div',{className:'row'},...topRow.childNodes,check):check,
     name,
     p.photo&&h('img',{src:src(p.photo),alt:p.name||'Фото места'}),
-    geo,h('div',{className:'row'},map),noteInput,file,
+    geo,h('div',{className:'row'},map),field(p,'coords','Координаты для маршрута: 53.45, 26.47'),noteInput,file,
     h('div',{className:'row'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
@@ -745,8 +746,36 @@ function placeCard(g,p,list,n){
   return place(g,p,row);
 }
 /* маршрут по ветке или дню одной ссылкой в Яндекс Картах */
+let lastSearch=0;
+async function searchPlace(q){
+  /* не чаще раза в секунду: правило бесплатного поиска OpenStreetMap */
+  const wait=Math.max(0,lastSearch+1100-Date.now());lastSearch=Date.now()+wait;
+  await new Promise(r=>setTimeout(r,wait));
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=3&accept-language=ru&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('search');
+  return r.json();
+}
+function finder(p){
+  const q=h('input',{value:nameOf(p).replace(/\s*\d+\s*км.*$/i,'').trim()});q.setAttribute('aria-label','Что искать');
+  const found=h('div',{}),take=(value)=>{p.coords=value;save();found.replaceChildren(h('p',{textContent:'✓ Сохранено: '+value}))};
+  const manual=h('input',{placeholder:'или вставьте: 53.45, 26.47'});manual.setAttribute('aria-label','Координаты вручную');
+  manual.onchange=()=>{if(parsePoint(manual.value))take(manual.value.trim());else found.replaceChildren(h('p',{textContent:'Нужны два числа: широта и долгота.'}))};
+  const find=btn('Найти координаты',async()=>{
+    find.disabled=true;found.replaceChildren(h('p',{textContent:'Ищу…'}));
+    try{
+      const list=await searchPlace(q.value);
+      if(!list.length)found.replaceChildren(h('p',{textContent:'Не нашлось. Сократите название, например «Дудутки», и повторите.'}));
+      else found.replaceChildren(h('p',{textContent:'Выберите подходящее:'}),...list.map(x=>btn(x.display_name,()=>take((+x.lat).toFixed(6)+', '+(+x.lon).toFixed(6)),'hit')));
+    }catch(e){found.replaceChildren(h('p',{textContent:'Поиск недоступен. Проверьте интернет.'}))}
+    find.disabled=false;
+  });
+  return h('div',{className:'place glass'},h('b',{textContent:nameOf(p)}),q,h('div',{className:'row'},find),found,manual);
+}
 function pointOf(p){
-  let t=String(p.geo||'').trim();try{t=decodeURIComponent(t)}catch(e){}
+  return parsePoint(p.coords)||parsePoint(p.geo);
+}
+function parsePoint(value){
+  let t=String(value||'').trim();try{t=decodeURIComponent(t)}catch(e){}
   const N='(-?\\d{1,3}(?:\\.\\d+)?)';
   const ok=(lat,lon,rough)=>Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat:+lat,lon:+lon,rough}:null;
   let m=t.match(new RegExp('^'+N+'\\s*[,; ]\\s*'+N+'$'));
@@ -771,7 +800,7 @@ function routeTools(g,list,title){
     out.replaceChildren();
     if(found.length>1&&!missing.length&&!rough.length){go.href=url(all);return}
     e.preventDefault();
-    if(missing.length)out.append(h('p',{textContent:'Нет координат: '+missing.map(x=>nameOf(x.p)).join(', ')+'. Вставьте их в поле места.'}));
+    if(missing.length)out.append(h('p',{textContent:'Нет координат у мест: '+missing.length+'. Найдите их здесь, потом снова нажмите «Маршрут».'}),...missing.map(x=>finder(x.p)));
     if(rough.length)out.append(h('p',{textContent:'Точка взята по центру карты из ссылки, проверьте: '+rough.map(x=>nameOf(x.p)).join(', ')+'.'}));
     if(found.length>1)out.append(h('a',{className:'btn',textContent:'Открыть маршрут, точек: '+found.length,href:url(all),target:'_blank',rel:'noopener'}));
     else out.append(h('p',{textContent:'Для маршрута нужны хотя бы две точки с координатами.'}));
