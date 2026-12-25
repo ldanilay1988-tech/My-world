@@ -210,7 +210,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.17';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.18';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -795,16 +795,17 @@ function parsePoint(value){
 const nameOf=p=>p.name||'Без названия';
 function distance(a,b){return Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(a.lat*Math.PI/180))}
 function routeTools(g,list,title){
-  if(list.length<2)return null;
+  if(!list.length)return null;
   const out=h('div',{className:'route-out'});
   const points=()=>list.map(p=>({p,c:pointOf(p)}));
-  const url=all=>'https://yandex.ru/maps/?rtext='+all.filter(x=>x.c).map(x=>x.c.lat+','+x.c.lon).join('~')+'&rtt=auto';
+  const url=all=>'https://yandex.ru/maps/?rtext=~'+all.filter(x=>x.c).map(x=>x.c.lat+','+x.c.lon).join('~')+'&rtt=auto';
   const go=h('a',{className:'btn blue',textContent:'🧭 '+title,href:'https://yandex.ru/maps/',target:'_blank',rel:'noopener'});
   go.onclick=e=>{
-    const all=points(),found=all.filter(x=>x.c),missing=all.filter(x=>!x.c);
+    /* посещённые в маршрут не входят; пустая первая точка = моё местоположение */
+    const all=points().filter(x=>!x.p.visited),found=all.filter(x=>x.c),missing=all.filter(x=>!x.c);
     out.replaceChildren();
-    if(found.length>1)go.href=url(all);
-    else{e.preventDefault();out.append(h('p',{textContent:'Для маршрута нужны хотя бы две точки с координатами.'}))}
+    if(found.length)go.href=url(all);
+    else{e.preventDefault();out.append(h('p',{textContent:all.length?'Нет ни одной непосещённой точки с координатами.':'Все места здесь уже посещены.'}))}
     if(missing.length)out.append(h('p',{className:'mute',textContent:'Без координат, в маршрут не вошли: '+missing.map(x=>nameOf(x.p)).join(', ')+'. Нажмите «Найти координаты» в их карточках.'}));
   };
   const sort=btn('Предложить порядок',()=>{
@@ -826,6 +827,7 @@ function routeTools(g,list,title){
         slots.forEach((slot,i)=>g.places[slot]=next[i]);save(g);render();
       },'blue'));
   });
+  if(list.length<2)sort.hidden=true;
   return h('div',{},h('div',{className:'row'},go,sort),out);
 }
 function renderTrackItems(g,trackId,trackPlaces){
