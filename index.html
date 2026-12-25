@@ -214,6 +214,10 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 .city button{flex:none;padding:6px 12px;font-size:14px;box-shadow:none}
 .stats{column-gap:6px}
 .stats span{display:block;white-space:nowrap;min-width:0}
+.back-bar{display:flex;align-items:center;gap:10px}
+.lock{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
+.locked .stop .edit-only{display:none}
+.locked .stop input:not([type=checkbox]):placeholder-shown,.locked .stop textarea:placeholder-shown{display:none}
 </style>
 </head>
 <body>
@@ -222,7 +226,7 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.24';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.25';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -741,12 +745,12 @@ function place(g,p,topRow){
   geo.addEventListener('input',link);name.addEventListener('input',link);
   link();
   const file=h('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>{const f=file.files[0];file.value='';addPhoto(g,p,f)}});
-  return h('section',{className:'place glass'+(p.visited?' done':'')},
+  return h('section',{className:'place stop glass'+(p.visited?' done':'')},
     topRow?h('div',{className:'row'},...topRow.childNodes,check):check,
     name,
     p.photo&&h('img',{src:src(p.photo),alt:p.name||'Фото места'}),
     geo,h('div',{className:'row'},map),coordsBox(p,g),noteInput,file,
-    h('div',{className:'row'},
+    h('div',{className:'row edit-only'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
 }
@@ -837,7 +841,7 @@ function coordsBox(p,g){
     }catch(e){say('Поиск недоступен. Проверьте интернет.')}
     find.disabled=false;
   });
-  return h('div',{},input,h('div',{className:'row'},find),found);
+  return h('div',{},input,h('div',{className:'row edit-only'},find),found);
 }
 function pointOf(p){
   return parsePoint(p.coords)||parsePoint(p.geo);
@@ -1091,10 +1095,18 @@ function pdfBlock(g){
     trackSel&&h('div',{className:'row'},trackSel),
     h('label',{className:'row'},info,'Добавить «Полезное» (билеты, бюджет)'),h('div',{className:'row'},make,send),note);
 }
+/* замок: в готовом маршруте карточки показывают только заполненное */
+function lockButton(g){
+  const b=btn('',()=>{g.locked=!g.locked;save(g);render()},'lock'+(g.locked?' blue':''));
+  b.setAttribute('aria-pressed',!!g.locked);
+  b.setAttribute('aria-label',g.locked?'Карточки компактные. Открыть редактирование':'Сделать карточки компактными');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="'+(g.locked?'M8 10.5V8a4 4 0 0 1 8 0v2.5':'M8 10.5V7a4 4 0 0 1 7.7-1.5')+'"/><path d="M12 14.5v2"/></svg>';
+  return b;
+}
 function detail(g){
   const title=field(g,'title','Город или страна');title.className='title';
   const cover=h('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>{const f=cover.files[0];cover.value='';addPhoto(g,g,f)}});
-  return [btn('‹ Все поездки',()=>open(null)),
+  return [h('div',{className:'back-bar'},btn('‹ Все поездки',()=>open(null)),lockButton(g)),
     g.photo&&h('img',{className:'hero',src:src(g.photo),alt:'Обложка поездки'}),
     assets&&h('div',{className:'row'},cover,btn(g.photo?'Сменить обложку':'Выбрать обложку',()=>cover.click(),g.photo?'':'blue')),
     title,
@@ -1133,7 +1145,7 @@ function fitNames(){
     if(long())b.style.whiteSpace='normal';
   }
 }
-function render(){$('view').replaceChildren(...(current==='settings'?settings():current?detail(current):home()).filter(Boolean));fitNames()}
+function render(){$('view').classList.toggle('locked',!!(current&&current!=='settings'&&current.locked));$('view').replaceChildren(...(current==='settings'?settings():current?detail(current):home()).filter(Boolean));fitNames()}
 async function init(){
   apply();
   try{
