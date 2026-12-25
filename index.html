@@ -202,6 +202,16 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 .crop-actions button:not(.blue){background:#2b2f3a;color:#fff}
 .route-out p{margin:10px 0}.route-out ol{margin:8px 0;padding-left:22px}.route-out .btn,.route-out button{margin-top:4px}
 .route-out .hit{display:block;width:100%;text-align:left;border-radius:14px;margin-top:8px}
+button.stats{width:100%;border-radius:26px;align-items:start}
+.cities{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,7,12,.45)}
+.cities-sheet{width:100%;max-width:520px;height:88%;overflow-y:auto;overscroll-behavior:contain;padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+.cities h2{margin:0;font-size:28px}.cities p{margin:8px 0}
+.city-add{display:flex;gap:8px;align-items:center}
+.city-add input:not([type=checkbox]):not([type=file]){flex:1;min-width:0;margin:0}
+.cities h3{margin:18px 0 6px;font-size:14px;color:var(--mute)}
+.city{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;margin-top:6px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);font-size:18px;font-weight:600}
+.city span{min-width:0;overflow-wrap:anywhere}
+.city button{flex:none;padding:6px 12px;font-size:14px;box-shadow:none}
 </style>
 </head>
 <body>
@@ -210,7 +220,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.20';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.22';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -443,7 +453,7 @@ async function backup(){
   const copy=JSON.parse(JSON.stringify(guides));let lost=0;
   for(const p of copy.flatMap(g=>[g,...g.places]))if(p.photo){const d=await photoData(p.photo);if(d)p.photoData=d;else lost++}
   try{
-    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy,prefs})});
+    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy,prefs,cities})});
     tell(lost?'Копия сохранена, но без '+lost+' фото.':'Копия сохранена.');
   }catch(e){tell('Копия не сохранена. Нажмите ещё раз.')}
 }
@@ -452,7 +462,7 @@ async function readBackup(file){
   try{
     const d=JSON.parse(await file.text());
     if(d.app!=='guides'||!d.guides.every(g=>g&&Array.isArray(g.places)))throw 0;
-    pending=d.guides;window.pendingPrefs=d.prefs&&typeof d.prefs==='object'?d.prefs:null;tell('В файле поездок: '+pending.length+(window.pendingPrefs?' + настройки приложения':'')+'. Совпадающие поездки будут заменены версией из копии.');
+    pending=d.guides;window.pendingCities=cleanCities(d.cities);window.pendingPrefs=d.prefs&&typeof d.prefs==='object'?d.prefs:null;tell('В файле поездок: '+pending.length+(window.pendingPrefs?' + настройки приложения':'')+'. Совпадающие поездки будут заменены версией из копии.');
   }catch(e){pending=null;tell('Это не похоже на копию путеводителей.')}
 }
 async function restore(){
@@ -471,6 +481,7 @@ async function restore(){
     if(i<0)guides.push(g);else guides[i]=g;
     save(g);
   }
+  setCities([...cities,...(window.pendingCities||[])]);window.pendingCities=null;
   if(window.pendingPrefs){
     Object.assign(prefs,window.pendingPrefs);
     if(prefs.font==='xl')prefs.font='l';
@@ -512,10 +523,60 @@ function ring(g){
   e.setAttribute('aria-hidden','true');
   return e;
 }
+/* список посещённых городов ведётся вручную */
+const CITIES='guide-cities';
+function cleanCities(list){
+  const seen=new Set();
+  return (Array.isArray(list)?list:[]).map(c=>String(c).trim().replace(/\s+/g,' ')).filter(c=>{
+    const k=c.toLocaleLowerCase('ru').replace(/ё/g,'е');
+    if(!c||seen.has(k))return false;seen.add(k);return true;
+  }).sort((a,b)=>a.localeCompare(b,'ru'));
+}
+let cities=[];
+try{cities=cleanCities(JSON.parse(localStorage.getItem(CITIES)))}catch(e){}
+function setCities(list){
+  cities=cleanCities(list);
+  try{localStorage.setItem(CITIES,JSON.stringify(cities));return true}catch(e){return false}
+}
+function openCities(){
+  const listBox=h('div',{className:'city-list'}),count=h('p',{className:'mute'}),note=h('p',{className:'mute',role:'status'});
+  const input=h('input',{placeholder:'Название города',maxLength:60,enterKeyHint:'done'});input.setAttribute('aria-label','Название города');
+  const draw=()=>{
+    count.textContent='Всего: '+cities.length;
+    let letter='';const out=[];
+    for(const city of cities){
+      const first=city[0].toLocaleUpperCase('ru');
+      if(first!==letter){letter=first;out.push(h('h3',{textContent:first}))}
+      const del=danger('✕',()=>{if(!setCities(cities.filter(c=>c!==city)))note.textContent='Не удалось сохранить.';draw()});
+      del.setAttribute('aria-label','Удалить: '+city);
+      out.push(h('div',{className:'city'},h('span',{textContent:city}),del));
+    }
+    listBox.replaceChildren(...(out.length?out:[h('p',{className:'mute',textContent:'Пока пусто. Добавьте первый город, в котором побывали.'})]));
+  };
+  const add=()=>{
+    const before=cities.length,value=input.value.trim();
+    if(!value)return;
+    if(!setCities([...cities,value]))note.textContent='Не удалось сохранить.';
+    else note.textContent=cities.length===before?'Этот город уже в списке.':'';
+    input.value='';draw();
+  };
+  input.onkeydown=e=>{if(e.key==='Enter')add()};
+  const close=()=>{box.remove();document.body.style.overflow='';render()};
+  const box=h('div',{className:'cities'},h('div',{className:'cities-sheet'},
+    h('div',{className:'top'},h('h2',{textContent:'Мои города'}),btn('Готово',close)),count,
+    h('div',{className:'city-add'},input,btn('Добавить',add,'blue')),note,listBox));
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  box.onclick=e=>{if(e.target===box)close()};
+  box.onkeydown=e=>{if(e.key==='Escape')close()};
+  document.body.style.overflow='hidden';document.body.append(box);draw();
+}
 function stats(){
   const all=guides.flatMap(g=>g.places);
-  const items=[[guides.filter(done).length,'поездки'],[all.length,'места'],[all.filter(p=>p.visited).length,'посещено']];
-  return h('div',{className:'stats glass'},...items.map(([n,t])=>h('div',{},h('b',{textContent:n}),h('span',{textContent:t}))));
+  const seen=all.filter(p=>p.visited).length;
+  const items=[[cities.length,'посетил городов'],[seen,'посещено мест'],[all.length-seen,'хочу посетить']];
+  const el=h('button',{type:'button',className:'stats glass',onclick:openCities},...items.map(([n,t])=>h('div',{},h('b',{textContent:n}),h('span',{textContent:t}))));
+  el.setAttribute('aria-label','Посетил городов: '+cities.length+'. Открыть список городов');
+  return el;
 }
 let activeCtx=null,menuOpenedAt=0,backdropDown=false;
 function clearSel(){
