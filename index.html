@@ -210,7 +210,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.16';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.17';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -682,7 +682,7 @@ function place(g,p,topRow){
     topRow?h('div',{className:'row'},...topRow.childNodes,check):check,
     name,
     p.photo&&h('img',{src:src(p.photo),alt:p.name||'Фото места'}),
-    geo,h('div',{className:'row'},map),field(p,'coords','Координаты для маршрута: 53.45, 26.47'),noteInput,file,
+    geo,h('div',{className:'row'},map),coordsBox(p,g),noteInput,file,
     h('div',{className:'row'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
@@ -755,21 +755,26 @@ async function searchPlace(q){
   if(!r.ok)throw new Error('search');
   return r.json();
 }
-function finder(p){
-  const q=h('input',{value:nameOf(p).replace(/\s*\d+\s*км.*$/i,'').trim()});q.setAttribute('aria-label','Что искать');
-  const found=h('div',{}),take=(value)=>{p.coords=value;save();found.replaceChildren(h('p',{textContent:'✓ Сохранено: '+value}))};
-  const manual=h('input',{placeholder:'или вставьте: 53.45, 26.47'});manual.setAttribute('aria-label','Координаты вручную');
-  manual.onchange=()=>{if(parsePoint(manual.value))take(manual.value.trim());else found.replaceChildren(h('p',{textContent:'Нужны два числа: широта и долгота.'}))};
+/* кнопка в карточке места: найти координаты по названию */
+function coordsBox(p,g){
+  const input=field(p,'coords','Координаты для маршрута: 53.45, 26.47'),found=h('div',{className:'route-out'});
+  const say=t=>found.replaceChildren(h('p',{textContent:t}));
   const find=btn('Найти координаты',async()=>{
-    find.disabled=true;found.replaceChildren(h('p',{textContent:'Ищу…'}));
+    const q=String(p.name||'').replace(/\s*\d+\s*км.*$/i,'').trim();
+    if(!q)return say('Сначала напишите название места.');
+    find.disabled=true;say('Ищу…');
     try{
-      const list=await searchPlace(q.value);
-      if(!list.length)found.replaceChildren(h('p',{textContent:'Не нашлось. Сократите название, например «Дудутки», и повторите.'}));
-      else found.replaceChildren(h('p',{textContent:'Выберите подходящее:'}),...list.map(x=>btn(x.display_name,()=>take((+x.lat).toFixed(6)+', '+(+x.lon).toFixed(6)),'hit')));
-    }catch(e){found.replaceChildren(h('p',{textContent:'Поиск недоступен. Проверьте интернет.'}))}
+      let list=await searchPlace(q);
+      const words=q.split(/\s+/);
+      if(!list.length&&words.length>2)list=await searchPlace(words[0]+' '+words[words.length-1]);
+      if(!list.length)say('Не нашлось. Впишите координаты в поле выше.');
+      else found.replaceChildren(h('p',{textContent:'Выберите подходящее:'}),...list.map(x=>btn(x.display_name,()=>{
+        p.coords=input.value=(+x.lat).toFixed(6)+', '+(+x.lon).toFixed(6);save();say('✓ Сохранено');
+      },'hit')));
+    }catch(e){say('Поиск недоступен. Проверьте интернет.')}
     find.disabled=false;
   });
-  return h('div',{className:'place glass'},h('b',{textContent:nameOf(p)}),q,h('div',{className:'row'},find),found,manual);
+  return h('div',{},input,h('div',{className:'row'},find),found);
 }
 function pointOf(p){
   return parsePoint(p.coords)||parsePoint(p.geo);
@@ -796,14 +801,11 @@ function routeTools(g,list,title){
   const url=all=>'https://yandex.ru/maps/?rtext='+all.filter(x=>x.c).map(x=>x.c.lat+','+x.c.lon).join('~')+'&rtt=auto';
   const go=h('a',{className:'btn blue',textContent:'🧭 '+title,href:'https://yandex.ru/maps/',target:'_blank',rel:'noopener'});
   go.onclick=e=>{
-    const all=points(),found=all.filter(x=>x.c),missing=all.filter(x=>!x.c),rough=found.filter(x=>x.c.rough);
+    const all=points(),found=all.filter(x=>x.c),missing=all.filter(x=>!x.c);
     out.replaceChildren();
-    if(found.length>1&&!missing.length&&!rough.length){go.href=url(all);return}
-    e.preventDefault();
-    if(missing.length)out.append(h('p',{textContent:'Нет координат у мест: '+missing.length+'. Найдите их здесь, потом снова нажмите «Маршрут».'}),...missing.map(x=>finder(x.p)));
-    if(rough.length)out.append(h('p',{textContent:'Точка взята по центру карты из ссылки, проверьте: '+rough.map(x=>nameOf(x.p)).join(', ')+'.'}));
-    if(found.length>1)out.append(h('a',{className:'btn',textContent:'Открыть маршрут, точек: '+found.length,href:url(all),target:'_blank',rel:'noopener'}));
-    else out.append(h('p',{textContent:'Для маршрута нужны хотя бы две точки с координатами.'}));
+    if(found.length>1)go.href=url(all);
+    else{e.preventDefault();out.append(h('p',{textContent:'Для маршрута нужны хотя бы две точки с координатами.'}))}
+    if(missing.length)out.append(h('p',{className:'mute',textContent:'Без координат, в маршрут не вошли: '+missing.map(x=>nameOf(x.p)).join(', ')+'. Нажмите «Найти координаты» в их карточках.'}));
   };
   const sort=btn('Предложить порядок',()=>{
     const all=points(),rest=all.filter(x=>x.c);
