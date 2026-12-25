@@ -210,7 +210,7 @@ html.ctx-open,html.ctx-open body{overflow:hidden;touch-action:none}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.19';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.20';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -831,10 +831,15 @@ function routeTools(g,list,title){
     const gps=btn('📍 Я здесь (по GPS)',()=>{
       if(!navigator.geolocation)return say('Местоположение недоступно. Впишите, где вы.');
       say('Определяю местоположение…');
-      navigator.geolocation.getCurrentPosition(
-        pos=>build({lat:pos.coords.latitude,lon:pos.coords.longitude}),
-        ()=>say('Не получилось. Разрешите доступ к геолокации или впишите, где вы.'),
-        {enableHighAccuracy:true,timeout:15000});
+      const found=pos=>build({lat:pos.coords.latitude,lon:pos.coords.longitude});
+      const failed=e=>{
+        const why=e.code===1?'телефон запретил доступ':e.code===2?'телефон не смог определить место':'не хватило времени';
+        say('Не получилось: '+why+' (код '+e.code+': '+(e.message||'без пояснения')+'). '+(window.isSecureContext?'':'Сайт открыт не по https. ')+'Впишите, где вы.');
+      };
+      /* сначала точно, при неудаче (кроме запрета) пробуем приблизительно */
+      navigator.geolocation.getCurrentPosition(found,
+        e=>e.code===1?failed(e):navigator.geolocation.getCurrentPosition(found,failed,{enableHighAccuracy:false,timeout:20000,maximumAge:600000}),
+        {enableHighAccuracy:true,timeout:10000,maximumAge:60000});
     },'blue');
     const where=h('input',{placeholder:'Или: Минск, адрес, координаты'});where.setAttribute('aria-label','Где я сейчас');
     const from=btn('Построить отсюда',async()=>{
