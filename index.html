@@ -226,7 +226,7 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.25';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.26';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -579,7 +579,7 @@ function openCities(){
 function stats(){
   const all=guides.flatMap(g=>g.places);
   const seen=all.filter(p=>p.visited).length;
-  const items=[[cities.length,'посетил городов'],[seen,'посещено мест'],[all.length-seen,'места в планах']];
+  const items=[[cities.length,'посетил городов'],[seen,'посещено мест'],[guides.filter(g=>!done(g)).flatMap(g=>g.places).filter(p=>!p.visited).length,'места в планах']];
   const el=h('button',{type:'button',className:'stats glass',onclick:openCities},...items.map(([n,t])=>h('div',{},h('b',{textContent:n}),h('span',{textContent:t}))));
   el.setAttribute('aria-label','Посетил городов: '+cities.length+'. Открыть список городов');
   return el;
