@@ -237,6 +237,10 @@ button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:n
 [hidden]{display:none!important}
 /* фон рисует только html: иначе в Chrome фон body закрывает цветные пятна */
 html body,html.ios-app body{background:transparent}
+/* без синего прямоугольника при нажатии в Chrome на Android; нажатие показывает лёгкое уменьшение */
+*{-webkit-tap-highlight-color:transparent}
+button,a.btn,label.check,label.pick-card{-webkit-user-select:none;user-select:none}
+a.btn:active,.pick-card:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -245,7 +249,7 @@ html body,html.ios-app body{background:transparent}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.31';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.32';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
