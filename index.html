@@ -224,7 +224,14 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 .block-title{margin:24px 0 0;font-size:22px}
 .from{color:var(--mute);font-size:13px;align-self:center}
 button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:none}
-label.pick input{width:24px;height:24px;flex:none;accent-color:var(--accent,#0066e0)}
+.pick-card{display:block;margin-top:14px;border-radius:24px;overflow:hidden;background:var(--glass);border:3px solid var(--edge);cursor:pointer}
+.pick-card:has(input:checked){border-color:var(--accent,#0066e0)}
+.pick-card img,.pick-card .no-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.pick-card .no-photo{display:grid;place-items:center;aspect-ratio:3/1;color:var(--mute);background:linear-gradient(140deg,var(--a),var(--b))}
+.pick-card .cap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;font-size:18px;font-weight:600}
+.pick-card input{width:30px;height:30px;flex:none;accent-color:var(--accent,#0066e0)}
+.cities-sheet.picker{padding-bottom:0}
+.picker .sheet-foot{margin:0 -18px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);z-index:2}
 .sheet-foot{position:sticky;bottom:0;padding-top:14px}
 .wide{width:100%;padding:14px}
 [hidden]{display:none!important}
@@ -236,7 +243,7 @@ label.pick input{width:24px;height:24px;flex:none;accent-color:var(--accent,#006
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.28';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.29';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -800,10 +807,12 @@ function pickPlaces(plan){
         check.checked?chosen.add(p):chosen.delete(p);
         ok.textContent=(plan?'Сохранить':'Создать маршрут')+' · выбрано '+chosen.size;
       }});
-      return h('label',{className:'city pick'},h('span',{textContent:p.name||'Без названия'}),check);
+      return h('label',{className:'pick-card'},
+        p.photo&&src(p.photo)?h('img',{src:src(p.photo),alt:'',loading:'lazy'}):h('div',{className:'no-photo',textContent:'Без фото'}),
+        h('div',{className:'cap'},h('span',{textContent:p.name||'Без названия'}),check));
     }));
   };
-  const box=h('div',{className:'cities'},h('div',{className:'cities-sheet'},
+  const box=h('div',{className:'cities'},h('div',{className:'cities-sheet picker'},
     h('div',{className:'top'},head,btn('Отмена',close)),body,note,h('div',{className:'sheet-foot'},ok)));
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
   document.body.style.overflow='hidden';document.body.append(box);draw();
