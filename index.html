@@ -235,6 +235,8 @@ button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:n
 .sheet-foot{position:sticky;bottom:0;padding-top:14px}
 .wide{width:100%;padding:14px}
 [hidden]{display:none!important}
+/* фон рисует только html: иначе в Chrome фон body закрывает цветные пятна */
+html body,html.ios-app body{background:transparent}
 </style>
 </head>
 <body>
@@ -243,7 +245,7 @@ button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:n
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.30';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.31';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -406,7 +408,6 @@ function paintTop(){
   c.fillStyle=css.getPropertyValue('--bg').trim()||'#eef0f8';c.fillRect(0,0,1,1);
   const top='#'+[...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join('');
   r.style.setProperty('--top',top);r.style.backgroundColor=top;
-  document.body.style.backgroundColor=top;
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute('media');m.content=top});
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTop);
