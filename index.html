@@ -243,7 +243,7 @@ button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:n
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.29';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.30';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -860,7 +860,7 @@ function home(){
     planSection(),
     h('div',{className:'grid'+(prefs.layout==='list'?' list':' '+prefs.size)},...cards),
     h('div',{className:'home-actions'},
-      btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)},'blue'),
+      btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)}),
       btn('+ Новый маршрут',()=>pickPlaces(null)))];
 }
 function place(g,p,topRow,plan){
