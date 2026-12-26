@@ -216,7 +216,8 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 .stats span{display:block;white-space:nowrap;min-width:0}
 .back-bar{display:flex;align-items:center;gap:10px}
 .lock{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
-.locked .stop .edit-only{display:none}
+.locked .edit-only{display:none}
+.locked textarea.info-field:placeholder-shown{display:none}
 .locked .stop input:not([type=checkbox]):placeholder-shown,.locked .stop textarea:placeholder-shown{display:none}
 .home-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
 .home-actions button{padding:14px 20px;font-weight:600}
@@ -226,6 +227,7 @@ button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:n
 label.pick input{width:24px;height:24px;flex:none;accent-color:var(--accent,#0066e0)}
 .sheet-foot{position:sticky;bottom:0;padding-top:14px}
 .wide{width:100%;padding:14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -234,7 +236,7 @@ label.pick input{width:24px;height:24px;flex:none;accent-color:var(--accent,#006
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.27';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.28';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -825,11 +827,11 @@ function planDetail(plan){
     title,
     h('p',{className:'mute',textContent:label(view)}),
     ...cards,
-    h('div',{className:'row'},btn('+ Добавить места',()=>pickPlaces(plan),'blue')),
+    h('div',{className:'row edit-only'},btn('+ Добавить места',()=>pickPlaces(plan),'blue')),
     routeTools(view,list,'Маршрут',next=>setOrder(plan,next)),
     list.length?pdfBlock(forPdf):null,
-    h('div',{className:'row'},danger('Удалить маршрут',()=>{plans=plans.filter(x=>x!==plan);savePlans();open(null)})),
-    h('p',{className:'mute',textContent:'Места останутся в своих поездках.'})];
+    h('div',{className:'row edit-only'},danger('Удалить маршрут',()=>{plans=plans.filter(x=>x!==plan);savePlans();open(null)})),
+    h('p',{className:'mute edit-only',textContent:'Места останутся в своих поездках.'})];
 }
 function home(){
   closeCtx();
@@ -1055,12 +1057,12 @@ function renderTrackItems(g,trackId,trackPlaces){
       const day=d>(g.dayCount||0)?0:d,list=trackPlaces.filter(p=>dayOf(g,p)===day);
       if(day||list.length)out.push(h('h3',{className:'day-title',textContent:day?'День '+day:'Без дня'}));
       out.push(...list.map((p,n)=>placeCard(g,p,list,n)));
-      if(day)out.push(h('div',{className:'row'},btn('+ Место в день '+day,()=>addPlace(g,day,trackId))));
+      if(day)out.push(h('div',{className:'row edit-only'},btn('+ Место в день '+day,()=>addPlace(g,day,trackId))));
       out.push(routeTools(g,list,day?'Маршрут дня '+day:'Маршрут без дня'));
     }
   }else{
     out.push(...trackPlaces.map((p,n)=>placeCard(g,p,trackPlaces,n)));
-    out.push(h('div',{className:'row'},btn('+ Добавить место в ветку',()=>addPlace(g,0,trackId))));
+    out.push(h('div',{className:'row edit-only'},btn('+ Добавить место в ветку',()=>addPlace(g,0,trackId))));
   }
   return out;
 }
@@ -1083,7 +1085,7 @@ function placeList(g){
     if(routes.length||!t.isMain){
       const headingKids=[t.title,' ',h('span',{className:'route-meta',textContent:list.length?'('+doneCnt+'/'+list.length+')':'(пусто)'})];
       if(!t.isMain){
-        headingKids.push(h('div',{className:'route-actions'},
+        headingKids.push(h('div',{className:'route-actions edit-only'},
           btn('Переименовать',()=>{
             const next=prompt('Название ветки маршрута',t.title);
             if(next!==null){renameRoute(g,t.id,next);render()}
@@ -1103,7 +1105,7 @@ function placeList(g){
   const newName=h('input',{placeholder:'Новая ветка: выезд по области, трасса, замок…'});
   newName.setAttribute('aria-label','Название новой ветки маршрута');
   const addBtn=btn('+ Ветка по области',()=>{addRoute(g,newName.value);newName.value=''});
-  out.push(h('div',{className:'route-new'},newName,addBtn));
+  out.push(h('div',{className:'route-new edit-only'},newName,addBtn));
   return out.filter(Boolean);
 }
 /* PDF маршрута: страницы рисуются на canvas, поэтому кириллица и фото не ломаются */
@@ -1230,12 +1232,12 @@ function detail(g){
   const cover=h('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>{const f=cover.files[0];cover.value='';addPhoto(g,g,f)}});
   return [h('div',{className:'back-bar'},btn('‹ Все поездки',()=>open(null)),lockButton(g)),
     g.photo&&h('img',{className:'hero',src:src(g.photo),alt:'Обложка поездки'}),
-    assets&&h('div',{className:'row'},cover,btn(g.photo?'Сменить обложку':'Выбрать обложку',()=>cover.click(),g.photo?'':'blue')),
+    assets&&h('div',{className:'row edit-only'},cover,btn(g.photo?'Сменить обложку':'Выбрать обложку',()=>cover.click(),g.photo?'':'blue')),
     title,
     h('p',{className:'mute',textContent:label(g)}),
-    field(g,'info','Полезное: билеты, жильё, бюджет','textarea'),
+    Object.assign(field(g,'info','Полезное: билеты, жильё, бюджет','textarea'),{className:'info-field'}),
     ...placeList(g),
-    h('div',{className:'row'},
+    h('div',{className:'row edit-only'},
       btn('+ Добавить место',()=>addPlace(g,0),'blue'),
       btn('+ Добавить день',()=>{g.dayCount=(g.dayCount||0)+1;save();render()}),
       g.dayCount>0&&danger('Убрать день '+g.dayCount,()=>{g.places.forEach(p=>{if(p.day===g.dayCount)p.day=0});g.dayCount--;save();render()}),
