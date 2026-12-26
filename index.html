@@ -218,6 +218,14 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 .lock{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
 .locked .stop .edit-only{display:none}
 .locked .stop input:not([type=checkbox]):placeholder-shown,.locked .stop textarea:placeholder-shown{display:none}
+.home-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.home-actions button{padding:14px 20px;font-weight:600}
+.block-title{margin:24px 0 0;font-size:22px}
+.from{color:var(--mute);font-size:13px;align-self:center}
+button.pick,label.pick{width:100%;text-align:left;padding:14px 16px;box-shadow:none}
+label.pick input{width:24px;height:24px;flex:none;accent-color:var(--accent,#0066e0)}
+.sheet-foot{position:sticky;bottom:0;padding-top:14px}
+.wide{width:100%;padding:14px}
 </style>
 </head>
 <body>
@@ -226,7 +234,7 @@ button.stats{width:100%;border-radius:26px;align-items:start}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.26';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.27';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -356,7 +364,7 @@ async function addPhoto(g,p,file){
     const {id}=await assets.upload(blob);
     if(!guides.includes(g)||(p!==g&&!g.places.includes(p)))return drop(id);
     const old=p.photo;p.photo=id;save(g);drop(old);
-    if(current===g)render();
+    if(current===g||(current&&current.isPlan))render();
   }catch(e){say('Фото не загрузилось. Попробуйте JPEG или PNG.')}
 }
 const linkIn=s=>(String(s||'').match(/https:\/\/[^\s]+/)||[''])[0];
@@ -459,7 +467,7 @@ async function backup(){
   const copy=JSON.parse(JSON.stringify(guides));let lost=0;
   for(const p of copy.flatMap(g=>[g,...g.places]))if(p.photo){const d=await photoData(p.photo);if(d)p.photoData=d;else lost++}
   try{
-    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy,prefs,cities})});
+    await downloads.save({filename:'putevoditeli-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'guides',guides:copy,prefs,cities,plans})});
     tell(lost?'Копия сохранена, но без '+lost+' фото.':'Копия сохранена.');
   }catch(e){tell('Копия не сохранена. Нажмите ещё раз.')}
 }
@@ -468,7 +476,7 @@ async function readBackup(file){
   try{
     const d=JSON.parse(await file.text());
     if(d.app!=='guides'||!d.guides.every(g=>g&&Array.isArray(g.places)))throw 0;
-    pending=d.guides;window.pendingCities=cleanCities(d.cities);window.pendingPrefs=d.prefs&&typeof d.prefs==='object'?d.prefs:null;tell('В файле поездок: '+pending.length+(window.pendingPrefs?' + настройки приложения':'')+'. Совпадающие поездки будут заменены версией из копии.');
+    pending=d.guides;window.pendingCities=cleanCities(d.cities);window.pendingPlans=cleanPlans(d.plans);window.pendingPrefs=d.prefs&&typeof d.prefs==='object'?d.prefs:null;tell('В файле поездок: '+pending.length+(window.pendingPrefs?' + настройки приложения':'')+'. Совпадающие поездки будут заменены версией из копии.');
   }catch(e){pending=null;tell('Это не похоже на копию путеводителей.')}
 }
 async function restore(){
@@ -488,6 +496,8 @@ async function restore(){
     save(g);
   }
   setCities([...cities,...(window.pendingCities||[])]);window.pendingCities=null;
+  for(const x of window.pendingPlans||[]){const i=plans.findIndex(y=>y.id===x.id);if(i<0)plans.push(x);else plans[i]=x}
+  window.pendingPlans=null;savePlans();
   if(window.pendingPrefs){
     Object.assign(prefs,window.pendingPrefs);
     if(prefs.font==='xl')prefs.font='l';
@@ -714,6 +724,113 @@ function compareGuides(a,b){
   if(pa&&pb&&(a.pinnedAt||0)!==(b.pinnedAt||0))return (b.pinnedAt||0)-(a.pinnedAt||0);
   return (a.title||'').localeCompare(b.title||'','ru');
 }
+/* мои маршруты: хранят только ссылки на места из поездок, поэтому изменения общие */
+const PLANS='guide-plans';
+let plans=[];
+function cleanPlans(list){
+  return (Array.isArray(list)?list:[]).filter(x=>x&&x.id&&Array.isArray(x.items)).map(x=>({id:String(x.id),title:String(x.title||''),items:x.items.map(String),locked:!!x.locked,isPlan:true}));
+}
+try{plans=cleanPlans(JSON.parse(localStorage.getItem(PLANS)))}catch(e){}
+function savePlans(){try{localStorage.setItem(PLANS,JSON.stringify(plans));say('Сохранено на этом устройстве')}catch(e){say('Не удалось сохранить')}}
+const placeId=p=>p.pid||(p.pid=newId());
+function planRefs(plan){
+  const all=new Map();
+  for(const g of guides)for(const p of g.places)if(p.pid)all.set(p.pid,{g,p});
+  return plan.items.map(id=>all.get(id)).filter(Boolean);
+}
+const inPlans=p=>!!p.pid&&plans.some(x=>x.items.includes(p.pid));
+const planView=plan=>({title:plan.title,places:planRefs(plan).map(x=>x.p)});
+function setOrder(plan,places){
+  const ids=places.map(placeId);
+  plan.items=[...ids,...plan.items.filter(id=>!ids.includes(id))];savePlans();render();
+}
+function planSection(){
+  if(!plans.length)return null;
+  const cards=[...plans].sort((a,b)=>a.title.localeCompare(b.title,'ru')).map(plan=>{
+    const v=planView(plan),first=v.places.find(p=>p.photo);
+    return h('button',{type:'button',className:'card glass'+(done(v)?' done':''),onclick:()=>open(plan)},
+      h('div',{className:'pic'},first?h('img',{className:'cover',src:src(first.photo),alt:''}):h('div',{className:'cover',textContent:'🧭'})),
+      ring(v),
+      h('div',{className:'info'},h('b',{textContent:plan.title||'Без названия'}),
+      h('span',{className:'mute',textContent:prefs.layout==='grid'&&prefs.size==='s'?label(v).replace('Посещено ',''):label(v)})));
+  });
+  return h('section',{},h('h2',{className:'block-title',textContent:'Мои маршруты'}),
+    h('div',{className:'grid'+(prefs.layout==='list'?' list':' '+prefs.size)},...cards),
+    h('h2',{className:'block-title',textContent:'Поездки'}));
+}
+/* выбор мест: сначала поездка, потом место */
+function pickPlaces(plan){
+  const chosen=new Set(plan?planRefs(plan).map(x=>x.p):[]);
+  let trip=null;
+  const name=h('input',{placeholder:'Название маршрута',maxLength:60});name.setAttribute('aria-label','Название маршрута');
+  const body=h('div',{}),note=h('p',{className:'mute',role:'status'}),head=h('h2',{});
+  const close=()=>{box.remove();document.body.style.overflow=''};
+  const ok=btn('',()=>{
+    if(!chosen.size&&!plan){note.textContent='Отметьте хотя бы одно место.';return}
+    if(!plan&&!name.value.trim()){trip=null;draw();note.textContent='Напишите название маршрута.';name.focus();return}
+    const ids=[];
+    for(const g of guides){
+      let fresh=false;
+      for(const p of g.places)if(chosen.has(p)){if(!p.pid)fresh=true;ids.push(placeId(p))}
+      if(fresh)save(g);
+    }
+    const target=plan||{id:newId(),title:name.value.trim(),items:[],locked:false,isPlan:true};
+    target.items=[...target.items.filter(id=>ids.includes(id)),...ids.filter(id=>!target.items.includes(id))];
+    if(!plan)plans.push(target);
+    savePlans();close();open(target);
+  },'blue wide');
+  const draw=()=>{
+    note.textContent='';
+    head.textContent=trip?(trip.title||'Без названия'):plan?'Места маршрута':'Новый маршрут';
+    ok.textContent=(plan?'Сохранить':'Создать маршрут')+' · выбрано '+chosen.size;
+    if(!trip){
+      const rows=[...guides].filter(g=>g.places.length).sort((a,b)=>(a.title||'').localeCompare(b.title||'','ru')).map(g=>{
+        const n=g.places.filter(p=>chosen.has(p)).length;
+        return h('button',{type:'button',className:'city pick',onclick:()=>{trip=g;draw()}},
+          h('span',{textContent:g.title||'Без названия'}),h('span',{className:'mute',textContent:(n?'выбрано '+n+' из ':'мест: ')+g.places.length+'  ›'}));
+      });
+      body.replaceChildren(...[!plan&&name,h('p',{className:'mute',textContent:'Выберите поездку'}),
+        ...(rows.length?rows:[h('p',{textContent:'Сначала добавьте места в поездки.'})])].filter(Boolean));
+      return;
+    }
+    body.replaceChildren(btn('‹ Все поездки',()=>{trip=null;draw()}),...trip.places.map(p=>{
+      const check=h('input',{type:'checkbox',checked:chosen.has(p),onchange:()=>{
+        check.checked?chosen.add(p):chosen.delete(p);
+        ok.textContent=(plan?'Сохранить':'Создать маршрут')+' · выбрано '+chosen.size;
+      }});
+      return h('label',{className:'city pick'},h('span',{textContent:p.name||'Без названия'}),check);
+    }));
+  };
+  const box=h('div',{className:'cities'},h('div',{className:'cities-sheet'},
+    h('div',{className:'top'},head,btn('Отмена',close)),body,note,h('div',{className:'sheet-foot'},ok)));
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  document.body.style.overflow='hidden';document.body.append(box);draw();
+}
+function planDetail(plan){
+  const refs=planRefs(plan),list=refs.map(x=>x.p),view=planView(plan);
+  const title=h('input',{value:plan.title,placeholder:'Название маршрута',className:'title',oninput:()=>{plan.title=title.value;savePlans()}});
+  title.setAttribute('aria-label','Название маршрута');
+  const cards=refs.map(({g,p},n)=>{
+    const move=(text,label,step)=>{
+      const b=btn(text,()=>{const next=[...list];[next[n],next[n+step]]=[next[n+step],next[n]];setOrder(plan,next)});
+      b.disabled=!list[n+step];b.setAttribute('aria-label',label);return b;
+    };
+    const row=h('div',{},move('↑','Выше',-1),move('↓','Ниже',1),h('span',{className:'from',textContent:g.title||'Без названия'}));
+    return place(g,p,row,plan);
+  });
+  /* для PDF берём свежие значения мест без деления на дни и ветки */
+  const forPdf={title:plan.title,routes:[],get places(){return planRefs(plan).map(x=>({...x.p,day:0,route:''}))}};
+  Object.defineProperty(forPdf,'title',{get:()=>plan.title});
+  return [h('div',{className:'back-bar'},btn('‹ Все поездки',()=>open(null)),lockButton(plan)),
+    title,
+    h('p',{className:'mute',textContent:label(view)}),
+    ...cards,
+    h('div',{className:'row'},btn('+ Добавить места',()=>pickPlaces(plan),'blue')),
+    routeTools(view,list,'Маршрут',next=>setOrder(plan,next)),
+    list.length?pdfBlock(forPdf):null,
+    h('div',{className:'row'},danger('Удалить маршрут',()=>{plans=plans.filter(x=>x!==plan);savePlans();open(null)})),
+    h('p',{className:'mute',textContent:'Места останутся в своих поездках.'})];
+}
 function home(){
   closeCtx();
   const cards=[...guides].sort(compareGuides).map(g=>{
@@ -729,10 +846,13 @@ function home(){
   return [h('div',{className:'top'},h('h1',{textContent:'Путешествия'}),gear()),
     !guides.length&&h('p',{textContent:'Куда едем? Создайте первую карточку и добавьте в неё места.'}),
     stats(),
+    planSection(),
     h('div',{className:'grid'+(prefs.layout==='list'?' list':' '+prefs.size)},...cards),
-    btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)},'fab blue')];
+    h('div',{className:'home-actions'},
+      btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)},'blue'),
+      btn('+ Новый маршрут',()=>pickPlaces(null)))];
 }
-function place(g,p,topRow){
+function place(g,p,topRow,plan){
   const box=h('input',{type:'checkbox',checked:!!p.visited,onchange:()=>{p.visited=box.checked;save();render()}});
   const check=h('label',{className:'check'},box,'Я здесь был');
   const map=h('a',{className:'btn',target:'_blank',rel:'noopener'});
@@ -752,7 +872,8 @@ function place(g,p,topRow){
     geo,h('div',{className:'row'},map),coordsBox(p,g),noteInput,file,
     h('div',{className:'row edit-only'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
-      danger('Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
+      plan?danger('Убрать из маршрута',()=>{plan.items=plan.items.filter(id=>id!==p.pid);savePlans();render()})
+        :danger(inPlans(p)?'Удалить (есть в маршруте)':'Удалить',()=>{g.places.splice(g.places.indexOf(p),1);drop(p.photo);save();render()})));
 }
 let activeRoute='all';
 function ensureRoutes(g){
@@ -861,7 +982,7 @@ function parsePoint(value){
 }
 const nameOf=p=>p.name||'Без названия';
 function distance(a,b){return Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(a.lat*Math.PI/180))}
-function routeTools(g,list,title){
+function routeTools(g,list,title,onOrder){
   if(!list.length)return null;
   const out=h('div',{className:'route-out'});
   const points=()=>list.map(p=>({p,c:pointOf(p)}));
@@ -891,7 +1012,8 @@ function routeTools(g,list,title){
       result.replaceChildren(h('p',{textContent:'От вашей точки, по прямой до ближайшего:'}),
         h('ol',{},...order.map(p=>h('li',{textContent:nameOf(p)}))),
         next.every((p,i)=>p===list[i])?h('p',{textContent:'Места уже стоят в таком порядке.'}):btn('Применить порядок',()=>{
-          const slots=list.map(p=>g.places.indexOf(p)).sort((a,b)=>a-b);
+          if(onOrder)return onOrder(next);
+        const slots=list.map(p=>g.places.indexOf(p)).sort((a,b)=>a-b);
           slots.forEach((slot,i)=>g.places[slot]=next[i]);save(g);render();
         },'blue'));
     };
@@ -1097,7 +1219,7 @@ function pdfBlock(g){
 }
 /* замок: в готовом маршруте карточки показывают только заполненное */
 function lockButton(g){
-  const b=btn('',()=>{g.locked=!g.locked;save(g);render()},'lock'+(g.locked?' blue':''));
+  const b=btn('',()=>{g.locked=!g.locked;g.isPlan?savePlans():save(g);render()},'lock'+(g.locked?' blue':''));
   b.setAttribute('aria-pressed',!!g.locked);
   b.setAttribute('aria-label',g.locked?'Карточки компактные. Открыть редактирование':'Сделать карточки компактными');
   b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="'+(g.locked?'M8 10.5V8a4 4 0 0 1 8 0v2.5':'M8 10.5V7a4 4 0 0 1 7.7-1.5')+'"/><path d="M12 14.5v2"/></svg>';
@@ -1117,7 +1239,7 @@ function detail(g){
       btn('+ Добавить место',()=>addPlace(g,0),'blue'),
       btn('+ Добавить день',()=>{g.dayCount=(g.dayCount||0)+1;save();render()}),
       g.dayCount>0&&danger('Убрать день '+g.dayCount,()=>{g.places.forEach(p=>{if(p.day===g.dayCount)p.day=0});g.dayCount--;save();render()}),
-      danger('Удалить поездку',()=>{[g,...g.places].forEach(p=>drop(p.photo));guides=guides.filter(x=>x!==g);save(g);open(null)})),
+      danger(g.places.some(inPlans)?'Удалить поездку (места есть в маршруте)':'Удалить поездку',()=>{[g,...g.places].forEach(p=>drop(p.photo));guides=guides.filter(x=>x!==g);save(g);open(null)})),
     pdfBlock(g)];
 }
 /* длинное название уменьшается, а потом переносится на вторую строку */
@@ -1145,7 +1267,7 @@ function fitNames(){
     if(long())b.style.whiteSpace='normal';
   }
 }
-function render(){$('view').classList.toggle('locked',!!(current&&current!=='settings'&&current.locked));$('view').replaceChildren(...(current==='settings'?settings():current?detail(current):home()).filter(Boolean));fitNames()}
+function render(){$('view').classList.toggle('locked',!!(current&&current!=='settings'&&current.locked));$('view').replaceChildren(...(current==='settings'?settings():current?(current.isPlan?planDetail(current):detail(current)):home()).filter(Boolean));fitNames()}
 async function init(){
   apply();
   try{
