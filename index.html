@@ -241,6 +241,11 @@ html body,html.ios-app body{background:transparent}
 *{-webkit-tap-highlight-color:transparent}
 button,a.btn,label.check,label.pick-card{-webkit-user-select:none;user-select:none}
 a.btn:active,.pick-card:active{transform:scale(.97)}
+.bg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+button.bg-tile{aspect-ratio:3/4;border-radius:18px;padding:8px;display:flex;align-items:flex-end;justify-content:center;background-size:cover;background-position:center bottom;border:3px solid var(--edge);color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.85);box-shadow:inset 0 -48px 36px -20px rgba(0,0,0,.45)}
+button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--accent,#0066e0)}
+:root[data-bg] body::before{top:0;left:0;right:0;bottom:auto;height:calc(100vh + env(safe-area-inset-top,0px));background:var(--scene) center bottom/cover no-repeat;animation:none;transform:none}
+:root[data-bg] body::after{display:none}
 </style>
 </head>
 <body>
@@ -249,7 +254,7 @@ a.btn:active,.pick-card:active{transform:scale(.97)}
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.37';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.38';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -394,14 +399,48 @@ const done=g=>g.places.length>0&&g.places.filter(p=>p.visited).length*100>=prefs
 const label=g=>g.places.length?'Посещено '+g.places.filter(p=>p.visited).length+'/'+g.places.length:'Пока нет мест';
 function open(g){activeRoute='all';current=g;render();scrollTo(0,0)}
 const PREFS='guide-prefs',baseTheme=document.documentElement.dataset.theme;
-let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,pullToRefresh:true},pending=null,note='';
+let prefs={theme:'auto',layout:'grid',size:'m',font:'m',scheme:'sky',limit:80,swipeBack:true,pullToRefresh:true,bg:''},pending=null,note='';
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREFS)))}catch(e){}if(prefs.font==='xl')prefs.font='l';
 let downloads=null;
+/* фоны про путешествия: нарисованы в коде, поэтому работают без интернета */
+const R=(x,y,w,h_,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h_}" fill="${c}"/>`;
+const C=(x,y,r,c,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`;
+const P=(d,c,o=1)=>`<path d="${d}" fill="${c}" opacity="${o}"/>`;
+const S=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
+const cloud=(x,y,k,o)=>`<g transform="translate(${x} ${y}) scale(${k})" opacity="${o}">${C(0,0,22,'#fff')}${C(28,-10,30,'#fff')}${C(60,0,22,'#fff')}${R(0,0,60,22,'#fff')}</g>`;
+const balloon=(x,y,k,c)=>`<g transform="translate(${x} ${y}) scale(${k})">${P('M0-50C35-50 45-20 30 5L8 34H-8L-30 5C-45-20-35-50 0-50Z',c)}${P('M0-50C14-40 16 0 5 34H-5C-16 0-14-40 0-50Z','#fff',.45)}${S('M-7 34L-5 46M7 34L5 46','#5a4636',2)}${R(-8,46,16,12,'#7a5236')}</g>`;
+const stars=()=>Array.from({length:40},(_,i)=>C((i*97)%400,(i*53)%430,i%5?1.2:2.2,'#fff',.8)).join('');
+const BACKGROUNDS=[
+ ['mountains','Горы','light','#bfe0f5','#cfe9f8','#f2e9dc',C(310,150,42,'#fff3c4')+P('M0 620L110 420 190 540 290 380 400 560V800H0Z','#9fbfd6')+P('M0 680L90 560 170 650 270 520 400 690V800H0Z','#6f93ad')+P('M290 380L262 422 284 416 298 432 316 420Z','#fff')+P('M0 740Q140 680 260 730T400 720V800H0Z','#4c7a63')],
+ ['sea','Море','light','#aee2f4','#c9eefb','#fdf0d5',C(90,140,40,'#fff6c9')+cloud(250,130,1,.9)+R(0,480,400,320,'#3aa7c9')+P('M300 470V380L350 470Z','#fff')+P('M265 480H370L350 496H285Z','#7a4b3a')+S('M20 540q30-14 60 0t60 0M210 590q30-14 60 0t60 0','#fff',4)+P('M0 690Q150 640 400 720V800H0Z','#f4d9a4')],
+ ['sunset','Пальмы на закате','dark','#2b1b4e','#5a2a68','#f08a5d',C(200,540,90,'#ffd27a')+R(0,580,400,220,'#3b2154')+S('M70 800Q95 620 75 470','#160c24',12)+S('M75 470q-50-30-75 10M75 470q-20-60-70-55M75 470q30-55 85-35M75 470q55-10 70 45','#160c24',9)+S('M150 620h100M165 650h70M180 680h40','#ffb570',4)],
+ ['forest','Лес','light','#d6ead8','#dcefe0','#b9d8b4',C(320,130,34,'#fff7d1')+P('M0 560Q200 470 400 560V800H0Z','#8fbc8f')+Array.from({length:12},(_,i)=>{const x=i*36+8,y=600+(i%3)*45;return P(`M${x} ${y-90}L${x+28} ${y}H${x-28}Z`,i%2?'#3f7a55':'#2f6346')}).join('')+P('M0 700Q200 660 400 700V800H0Z','#2f6346')+S('M200 800q-40-50 20-90t-10-60','#efe2c4',14)],
+ ['desert','Пустыня','light','#fbe3bd','#fde9c8','#f3b978',C(290,180,55,'#fff1c2')+P('M0 560Q120 470 260 560T400 540V800H0Z','#e8a867')+P('M0 660Q150 570 300 670T400 660V800H0Z','#cf8648')+P('M0 750Q200 660 400 760V800H0Z','#b06a37')+S('M80 690v-90M80 650q-28 0-28-30M80 635q26 0 26-28','#4d7a4a',13)],
+ ['city','Ночной город','dark','#0b1030','#141c4a','#3a2f6b',stars()+C(320,120,34,'#fdf3c6')+C(334,110,30,'#141c4a')+[[0,560,60],[55,500,45],[96,590,70],[160,450,50],[206,540,65],[265,480,45],[305,560,55],[355,510,45]].map(([x,y,w])=>R(x,y,w,800-y,'#0a0d24')+[0,1,2,3,4].map(j=>R(x+8+(j%2)*18,y+18+j*34,8,12,'#ffd86b')).join('')).join('')],
+ ['aurora','Северное сияние','dark','#041425','#07223a','#0c2b3c',stars()+S('M-20 260Q90 110 200 230T420 160','#4de3a8',46,'opacity=".45"')+S('M-20 340Q120 220 230 320T420 250','#7a6cf0',34,'opacity=".45"')+P('M0 640L90 540 170 620 280 500 400 630V800H0Z','#12324a')+P('M0 720Q200 650 400 720V800H0Z','#dce9f5')],
+ ['map','Карта путешествий','light','#f4ead2','#f4ead2','#e9dcbb',S('M0 130h400M0 270h400M0 410h400M0 550h400M0 690h400M100 0v800M200 0v800M300 0v800','#d9c9a0',1)+P('M30 160q60-60 130-20t30 90-90 40-70-110zM230 420q80-50 130 10t-20 120-100 10-10-140z','#cbdcae')+S('M80 200C260 240 60 420 290 490S120 660 250 720','#c4553d',5,'stroke-dasharray="2 14"')+C(80,200,11,'#c4553d')+C(250,720,11,'#c4553d')+P('M330 110l12 30-12-8-12 8z','#7a5236')+P('M330 180l12-30-12 8-12-8z','#b9a070')],
+ ['balloons','Воздушные шары','light','#cfe6ff','#d9ecff','#ffe3d1',cloud(30,180,1,.85)+cloud(280,330,.8,.8)+balloon(290,190,1.3,'#e76f51')+balloon(100,370,.95,'#2a9d8f')+balloon(230,500,.6,'#e9a23b')+P('M0 700Q100 620 220 700T400 680V800H0Z','#a8cf8e')+P('M0 750Q200 700 400 760V800H0Z','#7fb069')],
+ ['plane','Самолёт в облаках','light','#8fc8fa','#a9d6fc','#eef7ff',S('M20 420Q140 260 280 240','#fff',4,'stroke-dasharray="3 13"')+'<g transform="translate(300 232) rotate(72) scale(2.2)">'+P('M0-20c3 0 4 4 4 8v7l17 11v5L4 6v9l6 5v4L0 21l-10 3v-4l6-5V6l-17 5V6l17-11v-7c0-4 1-8 4-8z','#fff')+'</g>'+cloud(30,150,1.1,.85)+cloud(230,500,1.4,.95)+cloud(20,640,2,1)+cloud(200,720,2.4,1)]
+].map(([id,name,theme,top,a,b,art])=>({id,name,theme,top,url:'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${R(0,0,400,800,'url(#g)')}${art}</svg>`)+'")'}));
+const activeBg=()=>BACKGROUNDS.find(x=>x.id===prefs.bg);
+function backgroundSection(){
+  const cur=activeBg();
+  const pick=id=>{prefs.bg=id;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()};
+  const tiles=[{id:'',name:'Без фона'},...BACKGROUNDS].map(x=>{
+    const b=btn(x.name,()=>pick(x.id),'bg-tile'+((prefs.bg||'')===x.id?' on':''));
+    if(x.url)b.style.backgroundImage=x.url;
+    b.setAttribute('aria-pressed',(prefs.bg||'')===x.id);return b;
+  });
+  return accSection('bg','Фон',cur?cur.name:'Без фона',h('div',{},h('p',{className:'mute',textContent:'Фон заменяет цветовую схему. Чтобы вернуть цвета, выберите схему.'}),h('div',{className:'bg-grid'},...tiles)));
+}
 function apply(){
   const forced={}[prefs.scheme];
-  const t=forced||(prefs.theme==='auto'?baseTheme:prefs.theme),r=document.documentElement;
+  const bg=activeBg(),r=document.documentElement;
+  const t=bg?bg.theme:forced||(prefs.theme==='auto'?baseTheme:prefs.theme);
+  if(bg){r.dataset.bg=bg.id;r.style.setProperty('--scene',bg.url);r.style.setProperty('--bg',bg.top)}
+  else{delete r.dataset.bg;r.style.removeProperty('--scene');r.style.removeProperty('--bg')}
   if(t)r.dataset.theme=t;else delete r.dataset.theme;
-  r.dataset.scheme=prefs.scheme;
+  r.dataset.scheme=bg?'off':prefs.scheme;
   paintTop();
   fit();
 }
@@ -449,11 +488,13 @@ function accSection(id,title,valText,body){
   return sec;
 }
 function choose(key,title,options){
-  const cur=(options.find(([v])=>v===prefs[key])||[])[1]||'';
+  const off=key==='scheme'&&!!activeBg();
+  const cur=off?'Выключена: выбран фон':(options.find(([v])=>v===prefs[key])||[])[1]||'';
   const cls=key==='scheme'?'scheme-grid':'row';
   const row=h('div',{className:cls},...options.map(([v,text])=>{
-    const b=btn(text,()=>{prefs[key]=v;try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},prefs[key]===v?'blue':'');
-    b.setAttribute('aria-pressed',prefs[key]===v);return b;
+    const on=!off&&prefs[key]===v;
+    const b=btn(text,()=>{prefs[key]=v;if(key==='scheme')prefs.bg='';try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}apply();render()},on?'blue':'');
+    b.setAttribute('aria-pressed',on);return b;
   }));
   return accSection(key,title,cur,row);
 }
@@ -526,6 +567,7 @@ function settings(){
   return [btn('‹ Назад',()=>{note='';pending=null;open(null)}),h('h1',{textContent:'Настройки'}),
     choose('theme','Тема',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]),
     choose('scheme','Цветовая схема',[['sky','Небо'],['sea','Море'],['sunset','Закат'],['forest','Лес'],['lavender','Лаванда'],['mint','Мята'],['rose','Роза'],['gold','Золото'],['graphite','Графит'],['cherry','Вишня'],['amber','Янтарь'],['indigo','Индиго'],['teal','Бирюза'],['coral','Коралл'],['slate','Сланец'],['nord','Норд'],['aurora','Аврора'],['plum','Слива'],['copper','Медь'],['lagoon','Лагуна'],['off','Без цвета']]),
+    backgroundSection(),
     choose('font','Размер шрифта',[['s','Мелкий'],['m','Обычный'],['l','Крупный']]),
     choose('limit','Плитка зеленеет, когда посещено не меньше',[50,60,70,80,90,100].map(v=>[v,v+'%'])),
     choose('layout','Плитки на главном экране',[['grid','Квадраты'],['list','Список']]),
