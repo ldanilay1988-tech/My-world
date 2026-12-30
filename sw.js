@@ -1,4 +1,4 @@
-const CACHE='putevoditel-1-1-47';
+const CACHE='putevoditel-1-1-48';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 /* каждый файл сохраняется отдельно: сбой одного не оставляет кэш пустым */
 const fill=()=>caches.open(CACHE).then(c=>Promise.all(FILES.map(async f=>{
