@@ -269,7 +269,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.46';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.47';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -447,8 +447,9 @@ function applyGlass(){
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyGlass);
 function glassSection(){
+  prefs.glass=Math.round(prefs.glass/10)*10;
   const value=h('b',{textContent:prefs.glass+'%'});
-  const range=h('input',{type:'range',min:0,max:100,step:5,value:prefs.glass,className:'glass-range'});
+  const range=h('input',{type:'range',min:0,max:100,step:10,value:prefs.glass,className:'glass-range'});
   range.setAttribute('aria-label','Сила эффекта Liquid Glass');
   range.oninput=()=>{prefs.glass=+range.value;value.textContent=prefs.glass+'%';applyGlass();try{localStorage.setItem(PREFS,JSON.stringify(prefs))}catch(e){}};
   return accSection('glass','Эффект Liquid Glass','',h('div',{className:'glass-box'},value,range,h('p',{className:'mute',textContent:'Левее — матовое стекло, правее — прозрачное с яркими бликами.'})));
