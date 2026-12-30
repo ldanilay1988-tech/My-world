@@ -263,6 +263,8 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 :root[data-noblur] .glass,:root[data-noblur] .card.glass.done,:root[data-noblur] button:not(.bg-tile),:root[data-noblur] a.btn{-webkit-backdrop-filter:none;backdrop-filter:none}
 .home-actions{flex-wrap:nowrap;align-items:stretch}
 .home-actions button{flex:1 1 0;min-width:0;white-space:nowrap;padding:14px 4px}
+/* белое свечение текста не должно попадать на тёмные значки и цветные кнопки */
+.ring,.ring i,.blue,:root[data-bg][data-theme="light"] .glass .blue{text-shadow:none!important}
 </style>
 </head>
 <body>
@@ -271,7 +273,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.49';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.50';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
