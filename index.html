@@ -260,6 +260,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 :root[data-bg][data-theme="light"] .glass{text-shadow:0 0 6px rgba(255,255,255,.9)}
 :root[data-bg][data-theme="light"] .glass,:root[data-bg][data-theme="light"] a.btn{text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 12px rgba(255,255,255,.9)}
 .glass{outline:.5px solid rgba(40,50,80,.18);outline-offset:0}
+:root[data-noblur] .glass,:root[data-noblur] .card.glass.done,:root[data-noblur] button:not(.bg-tile),:root[data-noblur] a.btn{-webkit-backdrop-filter:none;backdrop-filter:none}
 </style>
 </head>
 <body>
@@ -268,7 +269,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.44';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.45';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -441,6 +442,8 @@ function applyGlass(){
     :{'--s1':mix(.92,.14),'--s2':mix(.8,0),'--s3':mix(.86,.08),'--hi':white(mix(.6,1)),'--lo':white(mix(.3,.95)),'--glow':white(mix(.3,.35))};
   vars['--g-blur']=mix(28,0.6)+'px';vars['--g-sat']=mix(120,190)+'%';vars['--g-rim']=mix(1,3.5)+'px';vars['--g-glow']=mix(8,30)+'px';
   for(const [name,value] of Object.entries(vars))r.style.setProperty(name,value);
+  /* почти прозрачное стекло: размытие не видно, но оно тормозит iPhone и оставляет пустые карточки */
+  r.toggleAttribute('data-noblur',mix(28,0.6)<6);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyGlass);
 function glassSection(){
@@ -929,6 +932,18 @@ function home(){
       btn('+ Новая поездка',()=>{const g={id:newId(),title:'',info:'',places:[]};guides.push(g);save(g);open(g)}),
       btn('+ Новый маршрут',()=>pickPlaces(null)))];
 }
+/* Яндекс Go: откуда — текущее местоположение (точку старта не передаём), куда — точка места */
+function taxiLink(p){
+  const a=h('a',{className:'btn',textContent:'🚕 Такси',target:'_blank',rel:'noopener',href:'https://3.redirect.appmetrica.yandex.com/route'});
+  const note=h('span',{className:'mute',role:'status'});
+  a.onclick=e=>{
+    const c=pointOf(p);
+    if(!c){e.preventDefault();note.textContent='Нет координат: впишите их или нажмите «Найти координаты».';return}
+    a.href='https://3.redirect.appmetrica.yandex.com/route?end-lat='+c.lat+'&end-lon='+c.lon+'&appmetrica_tracking_id=1178268795219780156';
+    note.textContent=c.rough?'Точка взята по центру карты из ссылки: проверьте адрес в такси.':'';
+  };
+  return [a,note];
+}
 function place(g,p,topRow,plan){
   const box=h('input',{type:'checkbox',checked:!!p.visited,onchange:()=>{p.visited=box.checked;save();render()}});
   const check=h('label',{className:'check'},box,'Я здесь был');
@@ -946,7 +961,7 @@ function place(g,p,topRow,plan){
     topRow?h('div',{className:'row'},...topRow.childNodes,check):check,
     name,
     p.photo&&h('img',{src:src(p.photo),alt:p.name||'Фото места'}),
-    geo,h('div',{className:'row'},map),coordsBox(p,g),noteInput,file,
+    geo,h('div',{className:'row'},map,...taxiLink(p)),coordsBox(p,g),noteInput,file,
     h('div',{className:'row edit-only'},
       assets&&btn(p.photo?'Заменить фото':'Добавить фото',()=>file.click()),
       plan?danger('Убрать из маршрута',()=>{plan.items=plan.items.filter(id=>id!==p.pid);savePlans();render()})
