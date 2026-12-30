@@ -268,7 +268,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.43';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.44';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1375,30 +1375,16 @@ async function init(){
 
 async function forceRefresh(){
   say('Обновляю…');
-  const bust='?_r='+Date.now();
-  const reloadNow=()=>{
-    try{location.replace(location.pathname+bust)}catch(e){location.href=location.pathname+bust}
-  };
-  const guard=setTimeout(reloadNow,2500);
+  /* сохранённую копию не стираем: без интернета приложение открывается из неё */
   try{
-    if('serviceWorker' in navigator){
-      const regs=await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r=>r.update().catch(()=>{})));
-      if(navigator.serviceWorker.controller){
-        navigator.serviceWorker.controller.postMessage({type:'SKIP_WAITING'});
-      }
-    }
-    if('caches' in window){
-      const keys=await caches.keys();
-      await Promise.all(keys.map(k=>caches.delete(k)));
-    }
-    try{
-      await fetch('./index.html?_nc='+Date.now(),{cache:'reload'});
-      await fetch('./sw.js?_nc='+Date.now(),{cache:'reload'});
-    }catch(e){}
+    const r=await fetch('./index.html?_nc='+Date.now(),{cache:'reload'});
+    if(!r.ok)throw 0;
+  }catch(e){say('Нет интернета: обновить не получилось. Приложение работает из сохранённой копии.');return}
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(reg){await reg.update();if(reg.active)reg.active.postMessage({type:'PRECACHE'})}
   }catch(e){}
-  clearTimeout(guard);
-  reloadNow();
+  location.replace(location.pathname+'?_r='+Date.now());
 }
 /* собственный свайп вниз для обновления (для iOS, где нет встроенного) */
 (function(){
@@ -1476,7 +1462,10 @@ addEventListener('popstate',e=>{
 if(history.state&&history.state.d)history.replaceState(null,'');
 new MutationObserver(syncHistory).observe(document.body,{childList:true,subtree:true});
 init();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.ready.then(reg=>reg.active&&reg.active.postMessage({type:'PRECACHE'})).catch(()=>{});
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
 </body>
