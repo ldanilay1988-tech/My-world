@@ -273,7 +273,7 @@ button.bg-tile.on{border-color:var(--accent,#0066e0);outline:3px solid var(--acc
 <p class="mute" id="status" role="status">Загрузка…</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.50';
+const $=id=>document.getElementById(id),KEY='guides',APP_VERSION='1.1.51';
 let guides=[],current=null,db=null,uid=null,assets=null,ready=false;
 const timers={},queues={};
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1379,11 +1379,13 @@ async function init(){
   apply();
   try{
     downloads=localDownloads;
-    try{assets=await localFiles()}catch(e){}
     try{guides=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
     guides.forEach(upgrade);ready=true;
     say(db?'Изменения сохраняются автоматически':'Изменения сохраняются только на этом устройстве');
     render();
+    /* экран показываем сразу, фото подгружаем следом */
+    try{assets=await localFiles()}catch(e){}
+    if(!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render();
   }catch(e){say('Не удалось загрузить поездки. Обновите страницу.')}
 }
 /* свайп от левого края вправо для возврата на главный экран */
@@ -1408,7 +1410,12 @@ async function forceRefresh(){
   /* сохранённую копию не стираем: без интернета приложение открывается из неё */
   try{
     const r=await fetch('./index.html?_nc='+Date.now(),{cache:'reload'});
-    if(!r.ok)throw 0;
+    if(!r.ok||!(await r.clone().text()).includes('APP_VERSION'))throw 0;
+    /* кладём свежую версию в кэш: приложение запускается из него */
+    for(const name of await caches.keys()){
+      const c=await caches.open(name),base=new URL('./',location.href).href;
+      await c.put(base,r.clone());await c.put(base+'index.html',r.clone());
+    }
   }catch(e){say('Нет интернета: обновить не получилось. Приложение работает из сохранённой копии.');return}
   try{
     const reg=await navigator.serviceWorker.getRegistration();
